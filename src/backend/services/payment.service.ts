@@ -3,8 +3,19 @@ import crypto from "crypto";
 import { env } from "@/backend/env";
 
 export class PaymentService {
+  static isConfigured(): boolean {
+    const keyId = env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
+    const keySecret = env.RAZORPAY_KEY_SECRET || "";
+    return (
+      Boolean(keyId) &&
+      Boolean(keySecret) &&
+      !keyId.includes("YourKeyId") &&
+      !keySecret.includes("YourRazorpaySecret")
+    );
+  }
+
   private static getRazorpayInstance(): Razorpay | null {
-    if (!env.NEXT_PUBLIC_RAZORPAY_KEY_ID || env.NEXT_PUBLIC_RAZORPAY_KEY_ID.includes("YourKeyId")) {
+    if (!this.isConfigured()) {
       return null;
     }
     return new Razorpay({
@@ -19,14 +30,8 @@ export class PaymentService {
     notes?: Record<string, string>;
   }): Promise<{ id: string; amount: number; currency: string }> {
     const razorpay = this.getRazorpayInstance();
-
-    // If Razorpay keys are not set, provide a mock dev order ID
     if (!razorpay) {
-      return {
-        id: `order_dev_${Math.random().toString(36).substring(2, 11)}`,
-        amount: params.amount * 100,
-        currency: "INR",
-      };
+      throw new Error("Razorpay payment gateway is not configured.");
     }
 
     const order = await razorpay.orders.create({
@@ -50,7 +55,7 @@ export class PaymentService {
   }): boolean {
     const secret = env.RAZORPAY_KEY_SECRET;
     if (!secret || secret.includes("YourRazorpaySecret")) {
-      return true; // allow dev testing
+      return false;
     }
 
     const body = `${params.razorpayOrderId}|${params.razorpayPaymentId}`;
@@ -60,10 +65,11 @@ export class PaymentService {
 
   static verifyWebhookSignature(payload: string, signature: string): boolean {
     const secret = env.RAZORPAY_WEBHOOK_SECRET;
-    if (!secret || secret.includes("YourRazorpayWebhook")) return true;
+    if (!secret || secret.includes("YourRazorpayWebhook")) {
+      return false;
+    }
 
     const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
     return expected === signature;
   }
 }
-

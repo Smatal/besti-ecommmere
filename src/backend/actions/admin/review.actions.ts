@@ -2,9 +2,11 @@
 
 import { prisma } from "@/backend/db/client";
 import { ReviewStatus } from "@prisma/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetReviews() {
+  await requireAdminSession();
   try {
     return await prisma.review.findMany({
       orderBy: { createdAt: "desc" },
@@ -16,6 +18,7 @@ export async function adminGetReviews() {
 }
 
 export async function adminModerateReview(reviewId: string, status: ReviewStatus) {
+  await requireAdminSession();
   try {
     const updated = await prisma.review.update({
       where: { id: reviewId },

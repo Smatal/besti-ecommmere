@@ -1,0 +1,80 @@
+import { prisma } from "@/backend/db/client";
+import { PaymentService } from "@/backend/services/payment.service";
+import { CheckoutConfig, FeaturedCoupon } from "@/shared/types/store.types";
+
+const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
+  codEnabled: true,
+  razorpayEnabled: false,
+  freeShippingThreshold: 499,
+  standardShippingFee: 50,
+  supportEmail: "care@besticares.com",
+  supportPhone: "+91 98765 43210",
+};
+
+export class StoreSettingsService {
+  static async getCheckoutConfig(): Promise<CheckoutConfig> {
+    try {
+      const settings = await prisma.storeSetting.findMany({
+        where: {
+          key: {
+            in: [
+              "cod_enabled",
+              "razorpay_enabled",
+              "free_shipping_threshold",
+              "standard_shipping_fee",
+              "support_email",
+              "support_phone",
+            ],
+          },
+        },
+      });
+
+      const map = new Map(settings.map((s) => [s.key, s.value]));
+      const codEnabled = map.get("cod_enabled") !== "false";
+      const razorpaySettingEnabled = map.get("razorpay_enabled") === "true";
+      const freeShippingThreshold = Number(map.get("free_shipping_threshold") || 499);
+      const standardShippingFee = Number(map.get("standard_shipping_fee") || 50);
+
+      return {
+        codEnabled,
+        razorpayEnabled: razorpaySettingEnabled && PaymentService.isConfigured(),
+        freeShippingThreshold: Number.isFinite(freeShippingThreshold) ? freeShippingThreshold : 499,
+        standardShippingFee: Number.isFinite(standardShippingFee) ? standardShippingFee : 50,
+        supportEmail: map.get("support_email") || DEFAULT_CHECKOUT_CONFIG.supportEmail,
+        supportPhone: map.get("support_phone") || DEFAULT_CHECKOUT_CONFIG.supportPhone,
+      };
+    } catch {
+      return DEFAULT_CHECKOUT_CONFIG;
+    }
+  }
+
+  static async getFeaturedCoupons(): Promise<FeaturedCoupon[]> {
+    try {
+      const now = new Date();
+      const coupons = await prisma.coupon.findMany({
+        where: {
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: { createdAt: "asc" },
+        take: 3,
+      });
+
+      return coupons
+        .filter((c) => c.maxUses === null || c.currentUses < c.maxUses)
+        .map((c) => ({
+          code: c.code,
+          label: c.discountPercent
+            ? `${c.code} (${c.discountPercent}% OFF)`
+            : `${c.code} (₹${c.flatDiscount || 0} OFF)`,
+          minOrderValue: c.minOrderValue,
+        }));
+    } catch {
+      return [
+        { code: "BESTIE10", label: "BESTIE10 (10% OFF)", minOrderValue: 499 },
+        { code: "GLOW20", label: "GLOW20 (20% OFF)", minOrderValue: 999 },
+      ];
+    }
+  }
+}
+

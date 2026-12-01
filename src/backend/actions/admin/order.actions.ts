@@ -2,9 +2,11 @@
 
 import { prisma } from "@/backend/db/client";
 import { OrderStatus } from "@prisma/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetOrders() {
+  await requireAdminSession();
   try {
     return await prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -22,6 +24,7 @@ export async function adminGetOrders() {
 }
 
 export async function adminGetOrderDetails(orderId: string) {
+  await requireAdminSession();
   try {
     return await prisma.order.findUnique({
       where: { id: orderId },
@@ -42,6 +45,7 @@ export async function adminGetOrderDetails(orderId: string) {
 }
 
 export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderStatus) {
+  await requireAdminSession();
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return { success: false, error: "Order not found" };
 

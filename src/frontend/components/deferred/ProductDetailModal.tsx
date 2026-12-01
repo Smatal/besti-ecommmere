@@ -3,10 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
-import { X, ShoppingBag, Zap, Truck, ShieldCheck, Award } from 'lucide-react';
+import { X, ShoppingBag, Truck, ShieldCheck, Award } from 'lucide-react';
 
 export function ProductDetailModal() {
-  const { products, getProductById } = useCatalog();
+  const { products, checkoutConfig, getProductById } = useCatalog();
   const { activePdpId, closePdp, addToCart, openCheckout, selectedPack, setSelectedPackForProduct } =
     useCart();
 
@@ -318,8 +318,12 @@ export function ProductDetailModal() {
                 }}
                 onClick={handleBuyNow}
               >
-                <span>Buy Now with Instant 1-Click UPI</span>
-                <Zap size={16} strokeWidth={2.5} fill="#eab308" color="#eab308" />
+                <Truck size={17} strokeWidth={2.2} style={{ color: 'var(--gold-light)' }} />
+                <span>
+                  {checkoutConfig.razorpayEnabled
+                    ? 'Buy Now with Instant Checkout'
+                    : 'Buy Now — Cash on Delivery (COD)'}
+                </span>
               </button>
             </div>
 
@@ -362,11 +366,19 @@ export function ProductDetailModal() {
             <div className="pdp-trust-row" style={{ marginTop: '16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
                 <Truck size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
-                <span><strong>Free Shipping</strong> on ₹499+</span>
+                <span>
+                  <strong>Free Shipping</strong> on ₹{checkoutConfig.freeShippingThreshold}+
+                </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
                 <ShieldCheck size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
-                <span><strong>100% Safe Checkout</strong> via UPI / Cards</span>
+                <span>
+                  {checkoutConfig.razorpayEnabled ? (
+                    <><strong>100% Safe Checkout</strong> via UPI / Cards</>
+                  ) : (
+                    <><strong>Pay at Doorstep</strong> via Cash on Delivery</>
+                  )}
+                </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
                 <Award size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />

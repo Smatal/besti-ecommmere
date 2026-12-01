@@ -2,9 +2,11 @@
 
 import { prisma } from "@/backend/db/client";
 import { ReturnStatus } from "@prisma/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetReturns() {
+  await requireAdminSession();
   try {
     return await prisma.return.findMany({
       orderBy: { createdAt: "desc" },
@@ -25,6 +27,7 @@ export async function adminGetReturns() {
 }
 
 export async function adminUpdateReturnStatus(returnId: string, status: ReturnStatus) {
+  await requireAdminSession();
   try {
     const updated = await prisma.return.update({
       where: { id: returnId },

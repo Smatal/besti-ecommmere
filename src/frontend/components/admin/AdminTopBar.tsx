@@ -1,9 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { Search, ExternalLink, Bell, Menu, ShieldCheck } from "lucide-react";
+import { Search, ExternalLink, Menu, ShieldCheck, LogOut } from "lucide-react";
+import { adminLogoutAction } from "@/backend/actions/admin/auth.actions";
 
-export function AdminTopBar({ onToggleMobileMenu }: { onToggleMobileMenu?: () => void }) {
+interface AdminIdentity {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export function AdminTopBar({
+  onToggleMobileMenu,
+  admin,
+}: {
+  onToggleMobileMenu?: () => void;
+  admin: AdminIdentity;
+}) {
   return (
     <header className="admin-topbar">
       <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -38,10 +52,24 @@ export function AdminTopBar({ onToggleMobileMenu }: { onToggleMobileMenu?: () =>
             <ShieldCheck size={18} />
           </div>
           <div style={{ fontSize: "0.82rem", lineHeight: 1.2 }}>
-            <div style={{ fontWeight: 700, color: "#0f172a" }}>Clinical Lead</div>
-            <div style={{ color: "#0f766e", fontSize: "0.72rem", fontWeight: 600 }}>Super Admin</div>
+            <div style={{ fontWeight: 700, color: "#0f172a" }}>{admin.name}</div>
+            <div style={{ color: "#0f766e", fontSize: "0.72rem", fontWeight: 600 }}>
+              {admin.role}
+            </div>
           </div>
         </div>
+
+        <form action={adminLogoutAction}>
+          <button
+            type="submit"
+            className="admin-btn admin-btn-outline admin-btn-sm"
+            title="Sign Out"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <LogOut size={14} />
+            <span>Sign Out</span>
+          </button>
+        </form>
       </div>
     </header>
   );

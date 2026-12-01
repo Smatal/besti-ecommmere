@@ -2,11 +2,23 @@
 
 import React, { createContext, useContext, useMemo } from 'react';
 import { Product, BundleKit } from '@/shared/types/product';
+import { CheckoutConfig, FeaturedCoupon } from '@/shared/types/store.types';
+
+const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
+  codEnabled: true,
+  razorpayEnabled: false,
+  freeShippingThreshold: 499,
+  standardShippingFee: 50,
+  supportEmail: 'care@besticares.com',
+  supportPhone: '+91 98765 43210',
+};
 
 export interface CatalogContextValue {
   products: Product[];
   bundles: BundleKit[];
   categories: { id: string; name: string }[];
+  checkoutConfig: CheckoutConfig;
+  featuredCoupons: FeaturedCoupon[];
   getProductById: (id: string) => Product | undefined;
   getBundleById: (id: string) => BundleKit | undefined;
 }
@@ -18,6 +30,8 @@ interface CatalogProviderProps {
   initialProducts: Product[];
   initialBundles: BundleKit[];
   initialCategories: { id: string; name: string }[];
+  checkoutConfig?: CheckoutConfig;
+  featuredCoupons?: FeaturedCoupon[];
 }
 
 export function CatalogProvider({
@@ -25,6 +39,8 @@ export function CatalogProvider({
   initialProducts,
   initialBundles,
   initialCategories,
+  checkoutConfig = DEFAULT_CHECKOUT_CONFIG,
+  featuredCoupons = [],
 }: CatalogProviderProps) {
   const productMap = useMemo(() => {
     const map = new Map<string, Product>();
@@ -50,10 +66,20 @@ export function CatalogProvider({
       products: initialProducts,
       bundles: initialBundles,
       categories: initialCategories,
+      checkoutConfig,
+      featuredCoupons,
       getProductById,
       getBundleById,
     }),
-    [initialProducts, initialBundles, initialCategories, productMap, bundleMap]
+    [
+      initialProducts,
+      initialBundles,
+      initialCategories,
+      checkoutConfig,
+      featuredCoupons,
+      productMap,
+      bundleMap,
+    ]
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
@@ -66,4 +92,3 @@ export function useCatalog(): CatalogContextValue {
   }
   return context;
 }
-

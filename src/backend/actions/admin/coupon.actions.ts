@@ -1,9 +1,11 @@
 "use server";
 
 import { prisma } from "@/backend/db/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetCoupons() {
+  await requireAdminSession();
   try {
     return await prisma.coupon.findMany({
       orderBy: { createdAt: "desc" },
@@ -28,6 +30,7 @@ export async function adminCreateCoupon(data: {
   maxUses?: number | null;
   expiresAt?: string | null;
 }) {
+  await requireAdminSession();
   try {
     const code = data.code.trim().toUpperCase();
     if (!code) return { success: false, error: "Coupon code is required" };
@@ -68,6 +71,7 @@ export async function adminCreateCoupon(data: {
 }
 
 export async function adminToggleCoupon(couponId: string, isActive: boolean) {
+  await requireAdminSession();
   try {
     const updated = await prisma.coupon.update({
       where: { id: couponId },
@@ -92,6 +96,7 @@ export async function adminToggleCoupon(couponId: string, isActive: boolean) {
 }
 
 export async function adminDeleteCoupon(couponId: string) {
+  await requireAdminSession();
   try {
     const deleted = await prisma.coupon.delete({
       where: { id: couponId },

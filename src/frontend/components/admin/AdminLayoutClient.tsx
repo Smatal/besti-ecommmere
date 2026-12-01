@@ -5,7 +5,20 @@ import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopBar } from "./AdminTopBar";
 import "./admin.css";
 
-export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
+interface AdminIdentity {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+export function AdminLayoutClient({
+  children,
+  admin,
+}: {
+  children: React.ReactNode;
+  admin: AdminIdentity;
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -16,7 +29,10 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       />
 
       <div className="admin-main-container">
-        <AdminTopBar onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)} />
+        <AdminTopBar
+          admin={admin}
+          onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+        />
         <main className="admin-content">{children}</main>
       </div>
     </div>

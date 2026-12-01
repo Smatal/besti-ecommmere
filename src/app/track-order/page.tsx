@@ -1,27 +1,41 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { trackOrderAction } from '@/backend/actions/checkout.actions';
 import { OrderDetail } from '@/shared/types/order.types';
 import { AnnouncementBar } from '@/frontend/components/critical/AnnouncementBar';
 import { Header } from '@/frontend/components/critical/Header';
 import { Footer } from '@/frontend/components/critical/Footer';
+import { AlertCircle, CheckCircle2, ArrowRight, PackageCheck } from 'lucide-react';
 
 export default function TrackOrderPage() {
   const [orderId, setOrderId] = useState('');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qOrder = params.get('orderId');
+      if (qOrder) {
+        setOrderId(qOrder);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderId.trim()) return;
+    if (!orderId.trim() || !phone.trim()) return;
 
     setLoading(true);
     setError(null);
     setOrder(null);
 
-    const res = await trackOrderAction(orderId);
+    const res = await trackOrderAction(orderId, phone);
     setLoading(false);
 
     if (res.success && res.data) {
@@ -43,8 +57,8 @@ export default function TrackOrderPage() {
               Track Your Bestie Cares Order
             </h1>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-              Enter your Order ID (e.g. <code>BC-123456</code>) to view tracking, delivery timelines,
-              and invoice details.
+              Enter your Order ID (e.g. <code>BC-123456</code>) and registered mobile number to
+              view live dispatch status and order summary.
             </p>
           </div>
 
@@ -59,14 +73,14 @@ export default function TrackOrderPage() {
               marginBottom: '32px',
             }}
           >
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <input
                 type="text"
-                placeholder="Enter Order ID (e.g. BC-123456)"
+                placeholder="Order ID (e.g. BC-123456)"
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
                 style={{
-                  flex: 1,
+                  width: '100%',
                   padding: '12px 16px',
                   borderRadius: '8px',
                   border: '1.5px solid var(--border-medium)',
@@ -74,18 +88,50 @@ export default function TrackOrderPage() {
                 }}
                 required
               />
-              <button
-                type="submit"
-                className="btn btn-gold"
-                disabled={loading}
-                style={{ padding: '12px 24px' }}
-              >
-                {loading ? 'Tracking...' : 'Track →'}
-              </button>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <input
+                  type="tel"
+                  placeholder="Registered Mobile Number (or last 4 digits)"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  style={{
+                    flex: 1,
+                    padding: '12px 16px',
+                    borderRadius: '8px',
+                    border: '1.5px solid var(--border-medium)',
+                    fontSize: '0.95rem',
+                  }}
+                  required
+                />
+                <button
+                  type="submit"
+                  className="btn btn-gold"
+                  disabled={loading}
+                  style={{
+                    padding: '12px 24px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span>{loading ? 'Tracking...' : 'Track Order'}</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
             </div>
             {error && (
-              <div style={{ color: '#dc2626', fontSize: '0.85rem', marginTop: '12px' }}>
-                ❌ {error}
+              <div
+                style={{
+                  color: '#dc2626',
+                  fontSize: '0.85rem',
+                  marginTop: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <AlertCircle size={15} />
+                <span>{error}</span>
               </div>
             )}
           </form>
@@ -111,9 +157,13 @@ export default function TrackOrderPage() {
                 }}
               >
                 <div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Order #{order.id}</h3>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <PackageCheck size={20} style={{ color: 'var(--gold-dark)' }} />
+                    <span>Order #{order.id}</span>
+                  </h3>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                    Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                    Placed on{' '}
+                    {new Date(order.createdAt).toLocaleDateString('en-IN', {
                       weekday: 'short',
                       year: 'numeric',
                       month: 'short',
@@ -129,10 +179,19 @@ export default function TrackOrderPage() {
                     fontWeight: 700,
                     background: '#dcfce7',
                     color: '#166534',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
                   }}
                 >
-                  ✓ {order.status}
+                  <CheckCircle2 size={14} />
+                  <span>{order.status}</span>
                 </span>
+              </div>
+
+              <div style={{ marginBottom: '16px', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                <strong>Recipient:</strong> {order.customerName} •{' '}
+                <span>{order.shippingAddress.addressLine1}, {order.shippingAddress.city} — {order.shippingAddress.postalCode}</span>
               </div>
 
               <div style={{ marginBottom: '20px' }}>
@@ -194,7 +253,11 @@ export default function TrackOrderPage() {
                     fontWeight: 800,
                   }}
                 >
-                  <span>Total Paid:</span>
+                  <span>
+                    {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID'
+                      ? 'Total Payable on Delivery:'
+                      : 'Total Paid:'}
+                  </span>
                   <span style={{ color: '#166534' }}>₹{order.totalAmount.toLocaleString('en-IN')}</span>
                 </div>
               </div>
@@ -206,4 +269,3 @@ export default function TrackOrderPage() {
     </>
   );
 }
-

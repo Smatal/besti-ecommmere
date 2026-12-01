@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Product, BundleKit } from '@/shared/types/product';
 import { useCatalog } from './CatalogContext';
 
 export interface CartItemModel {
@@ -21,7 +20,8 @@ export interface CartItemModel {
 
 interface AppliedCoupon {
   code: string;
-  pct: number;
+  discountAmount: number;
+  label: string;
 }
 
 interface CartContextType {
@@ -41,12 +41,15 @@ interface CartContextType {
   addBundleToCart: (bundleId: string) => void;
   updateItemQty: (index: number, delta: number) => void;
   removeItem: (index: number) => void;
+  clearCart: () => void;
   appliedCoupon: AppliedCoupon | null;
-  applyCoupon: (code: string) => boolean;
+  isApplyingCoupon: boolean;
+  applyCoupon: (code: string) => Promise<boolean>;
   removeCoupon: () => void;
   cartCount: number;
   subtotal: number;
   discountAmount: number;
+  shippingFee: number;
   finalTotal: number;
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -58,13 +61,14 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { products, getProductById, getBundleById } = useCatalog();
+  const { products, checkoutConfig, getProductById, getBundleById } = useCatalog();
   const [cart, setCart] = useState<CartItemModel[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activePdpId, setActivePdpId] = useState<string | null>(null);
   const [selectedPack, setSelectedPack] = useState<Record<string, 'single' | 'duo'>>({});
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -130,7 +134,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     setCart((prev) => {
       const existingIdx = prev.findIndex(
-        (item) => item.id === productId && item.packType === chosenPack
+        (item) => item.id === productId && item.packType === chosenPack && !item.isBundle
       );
       if (existingIdx > -1) {
         const next = [...prev];
@@ -139,24 +143,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
           next[existingIdx] = { ...existing, quantity: existing.quantity + 1 };
         }
         return next;
-      } else {
-        return [
-          ...prev,
-          {
-            id: productId,
-            product: {
-              id: product.id,
-              name: product.name,
-              subtitle: product.subtitle,
-              image: product.image,
-            },
-            packType: chosenPack,
-            packLabel,
-            price,
-            quantity: 1,
-          },
-        ];
       }
+      return [
+        ...prev,
+        {
+          id: productId,
+          product: {
+            id: product.id,
+            name: product.name,
+            subtitle: product.subtitle,
+            image: product.image,
+          },
+          packType: chosenPack,
+          packLabel,
+          price,
+          quantity: 1,
+        },
+      ];
     });
 
     showToast(`Added ${product.name} (${packLabel}) to your cart!`);
@@ -168,7 +171,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!bundle) return;
 
     setCart((prev) => {
-      const existingIdx = prev.findIndex((item) => item.id === bundle.id);
+      const existingIdx = prev.findIndex((item) => item.id === bundle.id && item.isBundle);
       if (existingIdx > -1) {
         const next = [...prev];
         const existing = next[existingIdx];
@@ -176,24 +179,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
           next[existingIdx] = { ...existing, quantity: existing.quantity + 1 };
         }
         return next;
-      } else {
-        const firstProduct = bundle.items[0] ? getProductById(bundle.items[0]) : undefined;
-        return [
-          ...prev,
-          {
-            id: bundle.id,
-            isBundle: true,
-            product: {
-              name: bundle.title,
-              subtitle: bundle.itemNames,
-              image: firstProduct?.image || '/client_assets/sunscreen.jpg',
-            },
-            packLabel: `Curated Kit + ${bundle.freebie}`,
-            price: bundle.price,
-            quantity: 1,
-          },
-        ];
       }
+      const firstProduct = bundle.items[0] ? getProductById(bundle.items[0]) : undefined;
+      return [
+        ...prev,
+        {
+          id: bundle.id,
+          isBundle: true,
+          product: {
+            name: bundle.title,
+            subtitle: bundle.itemNames,
+            image: firstProduct?.image || '/client_assets/sunscreen.jpg',
+          },
+          packLabel: `Curated Kit + ${bundle.freebie}`,
+          price: bundle.price,
+          quantity: 1,
+        },
+      ];
     });
 
     showToast(`Added ${bundle.title} to your cart with ${bundle.savings}!`);
@@ -219,21 +221,70 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const applyCoupon = (code: string): boolean => {
-    const clean = (code || '').trim().toUpperCase();
-    if (clean === 'BESTIE10' || clean === 'GLOW10') {
-      setAppliedCoupon({ code: clean, pct: 10 });
-      showToast('Coupon BESTIE10 applied! 10% Extra Discount unlocked!');
-      return true;
-    } else if (clean === 'DIWALI20') {
-      setAppliedCoupon({ code: clean, pct: 20 });
-      showToast('Coupon DIWALI20 applied! 20% Special Discount unlocked!');
-      return true;
-    } else {
-      showToast('Invalid coupon code. Try code "BESTIE10" for 10% off.');
-      return false;
+  const clearCart = () => {
+    setCart([]);
+    setAppliedCoupon(null);
+    try {
+      localStorage.removeItem('bestie_cart_v2');
+    } catch {
+      // ignore
     }
   };
+
+  const validateCouponWithServer = async (
+    code: string,
+    silent = false
+  ): Promise<boolean> => {
+    const clean = (code || '').trim().toUpperCase();
+    if (!clean) return false;
+
+    setIsApplyingCoupon(true);
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: clean,
+          items: cart
+            .filter((item) => !item.isBundle)
+            .map((item) => ({
+              productId: item.id,
+              packType: item.packType || 'single',
+              quantity: item.quantity,
+            })),
+          bundleId: cart.find((item) => item.isBundle)?.id,
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok && json.success && json.data?.valid) {
+        setAppliedCoupon({
+          code: json.data.code,
+          discountAmount: json.data.discountAmount,
+          label: json.data.label || 'Applied',
+        });
+        if (!silent) {
+          showToast(json.data.message || `Coupon ${json.data.code} applied!`);
+        }
+        return true;
+      } else {
+        setAppliedCoupon(null);
+        if (!silent) {
+          showToast(json.error || 'Coupon is not valid for your current cart.');
+        }
+        return false;
+      }
+    } catch {
+      if (!silent) {
+        showToast('Could not validate coupon right now. Please try again.');
+      }
+      return false;
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
+  const applyCoupon = (code: string) => validateCouponWithServer(code, false);
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
@@ -242,22 +293,40 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const discountAmount = appliedCoupon ? Math.round((subtotal * appliedCoupon.pct) / 100) : 0;
-  const finalTotal = Math.max(0, subtotal - discountAmount);
+
+  // Re-sync applied coupon discount when cart items change
+  useEffect(() => {
+    if (!appliedCoupon) return;
+    if (cart.length === 0) {
+      setAppliedCoupon(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void validateCouponWithServer(appliedCoupon.code, true);
+    }, 150);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal, cart.length]);
+
+  const discountAmount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
+  const freeThreshold = checkoutConfig.freeShippingThreshold || 499;
+  const standardFee = checkoutConfig.standardShippingFee || 50;
+  const shippingFee = subtotal === 0 ? 0 : subtotal >= freeThreshold ? 0 : standardFee;
+  const finalTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
   // Milestone Progress
   let shippingProgressPct = 0;
   let shippingMsg = 'Add items to unlock <strong>FREE Delivery & Gifts</strong>';
-  let freebieTierText = 'Free Delivery at ₹499';
+  let freebieTierText = `Free Delivery at ₹${freeThreshold}`;
 
-  if (subtotal > 0 && subtotal < 499) {
-    const diff = 499 - subtotal;
-    shippingProgressPct = Math.round((subtotal / 499) * 33);
+  if (subtotal > 0 && subtotal < freeThreshold) {
+    const diff = freeThreshold - subtotal;
+    shippingProgressPct = Math.round((subtotal / freeThreshold) * 33);
     shippingMsg = `Add <strong>₹${diff}</strong> more for <strong>FREE Delivery</strong>`;
-    freebieTierText = 'Step 1: Free Delivery at ₹499';
-  } else if (subtotal >= 499 && subtotal < 999) {
+    freebieTierText = `Step 1: Free Delivery at ₹${freeThreshold}`;
+  } else if (subtotal >= freeThreshold && subtotal < 999) {
     const diff = 999 - subtotal;
-    shippingProgressPct = 33 + Math.round(((subtotal - 499) / 500) * 33);
+    shippingProgressPct = 33 + Math.round(((subtotal - freeThreshold) / Math.max(1, 999 - freeThreshold)) * 33);
     shippingMsg = `<strong>FREE Delivery Unlocked!</strong> Add <strong>₹${diff}</strong> for a <strong>Free Deluxe Mini Cleanser</strong>`;
     freebieTierText = 'Next: Free Mini Cleanser at ₹999';
   } else if (subtotal >= 999 && subtotal < 1499) {
@@ -290,12 +359,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addBundleToCart,
         updateItemQty,
         removeItem,
+        clearCart,
         appliedCoupon,
+        isApplyingCoupon,
         applyCoupon,
         removeCoupon,
         cartCount,
         subtotal,
         discountAmount,
+        shippingFee,
         finalTotal,
         toastMessage,
         showToast,
@@ -309,11 +381,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useCart() {
+export function useCart(): CartContextType {
   const context = useContext(CartContext);
   if (!context) {
     throw new Error('useCart must be used within a CartProvider');
   }
   return context;
 }
-

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { adminUpdateSetting } from "@/backend/actions/admin/settings.actions";
-import { Settings, Save, Check } from "lucide-react";
+import { adminChangePasswordAction } from "@/backend/actions/admin/auth.actions";
+import { Settings, Save, Check, KeyRound } from "lucide-react";
 
 interface SettingItem {
   id: string;
@@ -25,6 +26,24 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
 
   const [savedKeys, setSavedKeys] = useState<Record<string, boolean>>({});
   const [isPending, startTransition] = useTransition();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordStatus, setPasswordStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    startTransition(async () => {
+      const res = await adminChangePasswordAction({ currentPassword, newPassword });
+      if (res.success) {
+        setPasswordStatus({ ok: true, msg: "Admin password updated successfully." });
+        setCurrentPassword("");
+        setNewPassword("");
+      } else {
+        setPasswordStatus({ ok: false, msg: res.error || "Failed to update password." });
+      }
+    });
+  };
 
   const handleSave = (key: string) => {
     startTransition(async () => {
@@ -150,6 +169,74 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
             </div>
           </div>
         ))}
+
+        {/* Account Security / Password Rotation */}
+        <div className="admin-card">
+          <div className="admin-card-header">
+            <div
+              className="admin-card-title"
+              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+            >
+              <KeyRound size={18} color="#0f766e" />
+              <span>Admin Security &amp; Password</span>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handlePasswordChange}
+            style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "14px", maxWidth: "480px" }}
+          >
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, marginBottom: "6px" }}>
+                Current Password
+              </label>
+              <input
+                type="password"
+                className="admin-input"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+                disabled={isPending}
+              />
+            </div>
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, marginBottom: "6px" }}>
+                New Password (min 8 characters)
+              </label>
+              <input
+                type="password"
+                className="admin-input"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+                disabled={isPending}
+              />
+            </div>
+
+            {passwordStatus && (
+              <div
+                style={{
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  color: passwordStatus.ok ? "#15803d" : "#dc2626",
+                }}
+              >
+                {passwordStatus.msg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="admin-btn admin-btn-primary"
+              disabled={isPending}
+              style={{ alignSelf: "flex-start" }}
+            >
+              <KeyRound size={14} />
+              <span>Update Admin Password</span>
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

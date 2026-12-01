@@ -1,9 +1,16 @@
+import { redirect } from "next/navigation";
 import { prisma } from "@/backend/db/client";
+import { getCurrentAdmin } from "@/backend/lib/admin-auth";
 import { BarChart3, TrendingUp, CreditCard, ShieldCheck } from "lucide-react";
 
 export const revalidate = 0;
 
 export default async function AdminReportsPage() {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    redirect("/admin/login");
+  }
+
   const orders = await prisma.order.findMany({
     include: {
       items: true,

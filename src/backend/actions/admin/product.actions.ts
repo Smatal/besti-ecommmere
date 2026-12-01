@@ -3,6 +3,7 @@
 import { client, writeClient } from "@/backend/sanity/lib/client";
 import { ALL_PRODUCTS_QUERY } from "@/backend/sanity/queries";
 import { prisma } from "@/backend/db/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export interface AdminProductView {
@@ -30,6 +31,7 @@ export interface AdminProductView {
 }
 
 export async function adminGetProducts(): Promise<AdminProductView[]> {
+  await requireAdminSession();
   try {
     const sanityProducts = await client.fetch<any[]>(ALL_PRODUCTS_QUERY);
     const inventories = await prisma.inventory.findMany();
@@ -68,6 +70,7 @@ export async function adminQuickEditProduct(
     badgeType?: string;
   }
 ) {
+  await requireAdminSession();
   try {
     const patchData: Record<string, any> = {};
     if (data.name !== undefined) patchData.name = data.name.trim();
@@ -108,6 +111,7 @@ export async function adminQuickEditProduct(
 }
 
 export async function adminDeleteProduct(sanityDocId: string, productId?: string) {
+  await requireAdminSession();
   try {
     await writeClient.delete(sanityDocId);
 
@@ -137,6 +141,7 @@ export async function adminDeleteProduct(sanityDocId: string, productId?: string
 }
 
 export async function adminBulkDeleteProducts(docIds: string[]) {
+  await requireAdminSession();
   try {
     const transaction = writeClient.transaction();
     docIds.forEach((id) => transaction.delete(id));
@@ -162,6 +167,7 @@ export async function adminBulkDeleteProducts(docIds: string[]) {
 }
 
 export async function adminBulkUpdateCategory(docIds: string[], categoryName: string) {
+  await requireAdminSession();
   try {
     const transaction = writeClient.transaction();
     const categoryRef = categoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-");

@@ -3,16 +3,18 @@ import { CouponRepository } from "@/backend/repositories/coupon.repository";
 export interface CouponValidationResult {
   valid: boolean;
   code: string;
+  couponId?: string;
   discountAmount: number;
+  pct?: number;
+  label?: string;
   message: string;
 }
 
 export class CouponService {
-  // Built-in active discount codes (can also be queried from DB)
+  // Built-in fallback discount codes used only when no database row exists for the code
   private static BUILTIN_COUPONS: Record<string, { pct: number; minSubtotal: number }> = {
-    BESTIE10: { pct: 10, minSubtotal: 0 },
+    BESTIE10: { pct: 10, minSubtotal: 499 },
     GLOW10: { pct: 10, minSubtotal: 0 },
-    DIWALI20: { pct: 20, minSubtotal: 499 },
   };
 
   static async validateAndCalculateDiscount(
@@ -25,10 +27,37 @@ export class CouponService {
 
     const cleanCode = code.trim().toUpperCase();
 
-    // 1. Check in database
-    const dbCoupon = await CouponRepository.getCouponByCode(cleanCode).catch(() => null);
+    // 1. Check in database first
+    const dbCoupon = await CouponRepository.getCouponByCode(cleanCode).catch(() => undefined);
 
-    if (dbCoupon && dbCoupon.isActive) {
+    if (dbCoupon) {
+      if (!dbCoupon.isActive) {
+        return {
+          valid: false,
+          code: cleanCode,
+          discountAmount: 0,
+          message: `Coupon ${cleanCode} is no longer active.`,
+        };
+      }
+
+      if (dbCoupon.expiresAt && dbCoupon.expiresAt <= new Date()) {
+        return {
+          valid: false,
+          code: cleanCode,
+          discountAmount: 0,
+          message: `Coupon ${cleanCode} has expired.`,
+        };
+      }
+
+      if (dbCoupon.maxUses !== null && dbCoupon.currentUses >= dbCoupon.maxUses) {
+        return {
+          valid: false,
+          code: cleanCode,
+          discountAmount: 0,
+          message: `Coupon ${cleanCode} usage limit has been reached.`,
+        };
+      }
+
       if (subtotal < dbCoupon.minOrderValue) {
         return {
           valid: false,
@@ -49,16 +78,25 @@ export class CouponService {
         discount = dbCoupon.maxDiscount;
       }
 
+      discount = Math.min(discount, subtotal);
+
+      const label = dbCoupon.discountPercent
+        ? `${dbCoupon.discountPercent}% OFF`
+        : `₹${discount} OFF`;
+
       return {
         valid: true,
         code: cleanCode,
+        couponId: dbCoupon.id,
         discountAmount: discount,
-        message: `🎉 Coupon ${cleanCode} applied successfully!`,
+        pct: dbCoupon.discountPercent || undefined,
+        label,
+        message: `Coupon ${cleanCode} applied (${label})!`,
       };
     }
 
-    // 2. Check built-in fallback rules
-    const builtin = this.BUILTIN_COUPONS[cleanCode];
+    // 2. Fallback rules only if code wasn't explicitly defined/disabled in DB
+    const builtin = dbCoupon === null ? this.BUILTIN_COUPONS[cleanCode] : undefined;
     if (builtin) {
       if (subtotal < builtin.minSubtotal) {
         return {
@@ -73,7 +111,9 @@ export class CouponService {
         valid: true,
         code: cleanCode,
         discountAmount: discount,
-        message: `🎉 Coupon ${cleanCode} applied! (${builtin.pct}% OFF)`,
+        pct: builtin.pct,
+        label: `${builtin.pct}% OFF`,
+        message: `Coupon ${cleanCode} applied (${builtin.pct}% OFF)!`,
       };
     }
 
@@ -81,8 +121,7 @@ export class CouponService {
       valid: false,
       code: cleanCode,
       discountAmount: 0,
-      message: `Invalid coupon code "${cleanCode}". Try code "BESTIE10" for 10% off!`,
+      message: `Invalid coupon code "${cleanCode}". Try "BESTIE10" for 10% off.`,
     };
   }
 }
-

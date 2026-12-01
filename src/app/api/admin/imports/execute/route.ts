@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { ImportService, ExcelProductRow } from "@/backend/services/import.service";
+import { getCurrentAdmin } from "@/backend/lib/admin-auth";
 import ExcelJS from "exceljs";
 
 export async function POST(req: Request) {
   try {
+    const admin = await getCurrentAdmin();
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const formData = await req.formData();
     const file = formData.get("excel") as File;
 

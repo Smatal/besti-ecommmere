@@ -5,6 +5,12 @@ import { CatalogProvider } from '@/frontend/context/CatalogContext';
 import { CartProvider } from '@/frontend/context/CartContext';
 import { ClientModals } from '@/frontend/components/ClientModals';
 import { SanityCatalogService } from '@/backend/services/sanity.service';
+import { StoreSettingsService } from '@/backend/services/store-settings.service';
+import { env } from '@/backend/env';
+
+export const revalidate = 60;
+
+const siteUrl = (env.NEXT_PUBLIC_APP_URL || 'https://besti-ecommmere.vercel.app').replace(/\/$/, '');
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -21,9 +27,24 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'Bestie Cares — Science-Backed Skin & Hair Care | Dermatologically Tested',
   description:
     'Bestie Cares provides clinic-grade, science-backed skin and hair care solutions designed for longevity, clarity, and glowing confidence.',
+  openGraph: {
+    title: 'Bestie Cares — Clinical Skin & Hair Care',
+    description:
+      'Dermatologist-formulated skincare, broad spectrum SPF 50+ PA++++ sunscreens, and targeted scalp treatments.',
+    type: 'website',
+    url: siteUrl,
+    siteName: 'Bestie Cares',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Bestie Cares — Clinical Skin & Hair Care',
+    description:
+      'Dermatologist-formulated skincare designed for Indian skin tones. Free delivery above ₹499.',
+  },
 };
 
 export default async function RootLayout({
@@ -31,10 +52,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [products, bundles, categories] = await Promise.all([
+  const [products, bundles, categories, checkoutConfig, featuredCoupons] = await Promise.all([
     SanityCatalogService.getProducts(),
     SanityCatalogService.getBundles(),
     SanityCatalogService.getCategories(),
+    StoreSettingsService.getCheckoutConfig(),
+    StoreSettingsService.getFeaturedCoupons(),
   ]);
 
   return (
@@ -44,6 +67,8 @@ export default async function RootLayout({
           initialProducts={products}
           initialBundles={bundles}
           initialCategories={categories}
+          checkoutConfig={checkoutConfig}
+          featuredCoupons={featuredCoupons}
         >
           <CartProvider>
             {children}

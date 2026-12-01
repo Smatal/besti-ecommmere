@@ -13,7 +13,7 @@ const FAQS = [
   },
   {
     q: 'How fast is shipping and is Cash on Delivery (COD) available?',
-    a: 'Orders are dispatched within 24 hours from our climate-controlled warehouse. Delivery typically takes 2 to 4 business days across metro and tier-2 Indian cities. Cash on Delivery (COD) and 1-Click Instant UPI (GPay/PhonePe/Paytm) are fully supported.',
+    a: 'Orders are dispatched within 24 hours from our climate-controlled warehouse. Delivery typically takes 2 to 4 business days across metro and tier-2 Indian cities. Cash on Delivery (COD) is fully supported nationwide (prepaid online UPI/card checkout is launching soon).',
   },
   {
     q: 'Are Bestie Cares formulations safe for sensitive and acne-prone skin?',

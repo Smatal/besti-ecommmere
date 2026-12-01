@@ -1,27 +1,42 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useCart } from '@/frontend/context/CartContext';
+import { useCatalog } from '@/frontend/context/CatalogContext';
 import { processCheckoutAction } from '@/backend/actions/checkout.actions';
-import { X, ShoppingBag, Printer, CheckCircle2, ShieldCheck, Zap, CreditCard, Banknote, AlertCircle } from 'lucide-react';
+import {
+  X,
+  ShoppingBag,
+  Printer,
+  CheckCircle2,
+  ShieldCheck,
+  Banknote,
+  AlertCircle,
+  Truck,
+} from 'lucide-react';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
 
 export function CheckoutModal() {
+  const { checkoutConfig } = useCatalog();
   const {
     isCheckoutOpen,
     closeCheckout,
     subtotal,
     discountAmount,
+    shippingFee,
     finalTotal,
     appliedCoupon,
     cart,
+    clearCart,
   } = useCart();
 
-  const [fullName, setFullName] = useState('Sarah M.');
-  const [mobile, setMobile] = useState('+91 98765 43210');
-  const [address, setAddress] = useState('Plot 42, Green Avenue, Anna Nagar');
-  const [city, setCity] = useState('Chennai');
-  const [pincode, setPincode] = useState('600040');
+  const [fullName, setFullName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -31,8 +46,8 @@ export function CheckoutModal() {
 
   const handleCloseAll = () => {
     setConfirmedOrderId(null);
+    setErrorMessage(null);
     closeCheckout();
-    window.location.reload();
   };
 
   useEffect(() => {
@@ -60,11 +75,30 @@ export function CheckoutModal() {
 
   if (!isCheckoutOpen) return null;
 
-  const handleConfirmOrder = async (methodName: string, methodCode: 'UPI' | 'CARD' | 'COD') => {
+  const validateForm = (): string | null => {
+    if (cart.length === 0) return 'Your cart is empty.';
+    if (fullName.trim().length < 2) return 'Please enter your full name (minimum 2 characters).';
+    const phoneDigits = mobile.replace(/\D/g, '');
+    if (phoneDigits.length < 10) return 'Please enter a valid 10-digit mobile number.';
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return 'Please enter a valid email address or leave it blank.';
+    }
+    if (address.trim().length < 5) return 'Please enter a complete street / house delivery address.';
+    if (city.trim().length < 2) return 'Please enter your delivery city.';
+    if (!/^\d{6}$/.test(pincode.trim())) return 'Please enter a valid 6-digit Indian PIN code.';
+    return null;
+  };
+
+  const handleConfirmOrder = async (methodName: string, methodCode: 'COD') => {
+    const validationErr = validateForm();
+    if (validationErr) {
+      setErrorMessage(validationErr);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
-    // ID-only payload sent to server
     const idOnlyPayload = {
       items: cart
         .filter((item) => !item.isBundle)
@@ -77,11 +111,12 @@ export function CheckoutModal() {
       couponCode: appliedCoupon?.code,
       paymentMethod: methodCode,
       shippingAddress: {
-        name: fullName,
-        phone: mobile,
-        addressLine1: address,
-        city: city,
-        postalCode: pincode,
+        name: fullName.trim(),
+        phone: mobile.trim(),
+        email: email.trim() || undefined,
+        addressLine1: address.trim(),
+        city: city.trim(),
+        postalCode: pincode.trim(),
       },
     };
 
@@ -92,25 +127,12 @@ export function CheckoutModal() {
         setConfirmedOrderId(result.data.orderId);
         setConfirmedMethod(methodName);
         setServerTotal(result.data.totalAmount);
-
-        // Clear cart
-        try {
-          localStorage.removeItem('bestie_cart_v2');
-        } catch {
-          // ignore
-        }
+        clearCart();
       } else {
-        // Fallback for demo / offline DB mode
-        const fallbackOrderId = `BC-${Math.floor(100000 + Math.random() * 900000)}`;
-        setConfirmedOrderId(fallbackOrderId);
-        setConfirmedMethod(methodName);
-        setServerTotal(finalTotal);
+        setErrorMessage(result.error || 'Could not place your order. Please verify details and try again.');
       }
     } catch {
-      const fallbackOrderId = `BC-${Math.floor(100000 + Math.random() * 900000)}`;
-      setConfirmedOrderId(fallbackOrderId);
-      setConfirmedMethod(methodName);
-      setServerTotal(finalTotal);
+      setErrorMessage('Network error while placing order. Please check your connection and retry.');
     } finally {
       setIsSubmitting(false);
     }
@@ -129,13 +151,24 @@ export function CheckoutModal() {
       >
         <div
           className="pdp-modal-content"
-          style={{ maxWidth: '460px', padding: '36px', textAlign: 'center', position: 'relative' }}
+          style={{ maxWidth: '480px', padding: '36px', textAlign: 'center', position: 'relative' }}
         >
           <button className="pdp-close-btn" onClick={handleCloseAll} aria-label="Close">
             <X size={18} strokeWidth={2.4} />
           </button>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-            <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#166534' }}>
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                background: '#dcfce7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#166534',
+              }}
+            >
               <CheckCircle2 size={36} strokeWidth={2.2} />
             </div>
           </div>
@@ -158,8 +191,8 @@ export function CheckoutModal() {
               marginBottom: '20px',
             }}
           >
-            Your order <strong>#{confirmedOrderId}</strong> has been confirmed. A verification SMS
-            and tracking link have been dispatched to {mobile}.
+            Your order <strong>#{confirmedOrderId}</strong> is confirmed. Keep your Order ID and
+            mobile number (<strong>{mobile}</strong>) handy to track shipment status.
           </p>
 
           <div
@@ -173,6 +206,10 @@ export function CheckoutModal() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Order ID:</span>
+              <strong>#{confirmedOrderId}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
               <span style={{ color: 'var(--text-muted)' }}>Payment Method:</span>
               <strong>{confirmedMethod}</strong>
             </div>
@@ -183,30 +220,60 @@ export function CheckoutModal() {
               </strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Verified Total Paid:</span>
+              <span style={{ color: 'var(--text-muted)' }}>Total Payable on Delivery:</span>
               <strong style={{ color: '#166534', fontSize: '1rem' }}>
                 ₹{serverTotal.toLocaleString('en-IN')}
               </strong>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button
-              className="btn btn-gold"
-              style={{ flex: 1, padding: '12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Link
+              href={`/track-order?orderId=${encodeURIComponent(confirmedOrderId)}`}
+              className="btn btn-primary"
+              style={{
+                padding: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+              }}
               onClick={handleCloseAll}
             >
-              <ShoppingBag size={17} strokeWidth={2.2} />
-              <span>Continue Shopping</span>
-            </button>
-            <button
-              className="btn btn-outline"
-              style={{ padding: '12px 16px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-              onClick={() => window.print()}
-            >
-              <Printer size={17} strokeWidth={2.2} />
-              <span>Print Receipt</span>
-            </button>
+              <Truck size={17} strokeWidth={2.2} />
+              <span>Track Order Status</span>
+            </Link>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                className="btn btn-gold"
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+                onClick={handleCloseAll}
+              >
+                <ShoppingBag size={17} strokeWidth={2.2} />
+                <span>Continue Shopping</span>
+              </button>
+              <button
+                className="btn btn-outline"
+                style={{
+                  padding: '12px 16px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+                onClick={() => window.print()}
+              >
+                <Printer size={17} strokeWidth={2.2} />
+                <span>Print Receipt</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -242,7 +309,7 @@ export function CheckoutModal() {
             Bestie Cares Secure Checkout
           </h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Love, Care, Compassion, Trust • 256-Bit Encrypted
+            Love, Care, Compassion, Trust • Cash on Delivery Available
           </p>
         </div>
 
@@ -283,6 +350,19 @@ export function CheckoutModal() {
             style={{
               display: 'flex',
               justifyContent: 'space-between',
+              fontSize: '0.85rem',
+              marginBottom: '4px',
+            }}
+          >
+            <span>Shipping Fee:</span>
+            <strong style={{ color: shippingFee === 0 ? '#166534' : undefined }}>
+              {shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}
+            </strong>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
               fontSize: '1.05rem',
               fontWeight: 800,
               borderTop: '1px solid var(--border-light)',
@@ -290,18 +370,18 @@ export function CheckoutModal() {
               marginTop: '6px',
             }}
           >
-            <span>Payable Amount:</span>
+            <span>Total Payable:</span>
             <span style={{ color: 'var(--gold-dark)' }}>
               ₹{finalTotal.toLocaleString('en-IN')}
             </span>
           </div>
         </div>
 
-        {/* Quick Delivery Details */}
+        {/* Shipping Delivery Details */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
           <input
             type="text"
-            placeholder="Full Name"
+            placeholder="Full Name *"
             style={{
               padding: '10px 14px',
               border: '1.5px solid var(--border-medium)',
@@ -310,10 +390,11 @@ export function CheckoutModal() {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
+            disabled={isSubmitting}
           />
           <input
             type="tel"
-            placeholder="Mobile Number (for delivery updates)"
+            placeholder="10-Digit Mobile Number * (used to verify order tracking)"
             style={{
               padding: '10px 14px',
               border: '1.5px solid var(--border-medium)',
@@ -322,10 +403,23 @@ export function CheckoutModal() {
             required
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
+            disabled={isSubmitting}
+          />
+          <input
+            type="email"
+            placeholder="Email Address (optional)"
+            style={{
+              padding: '10px 14px',
+              border: '1.5px solid var(--border-medium)',
+              borderRadius: '6px',
+            }}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isSubmitting}
           />
           <input
             type="text"
-            placeholder="Shipping Address & Flat No."
+            placeholder="Shipping Address, Street & Flat No. *"
             style={{
               padding: '10px 14px',
               border: '1.5px solid var(--border-medium)',
@@ -334,84 +428,116 @@ export function CheckoutModal() {
             required
             value={address}
             onChange={(e) => setAddress(e.target.value)}
+            disabled={isSubmitting}
           />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <input
               type="text"
-              placeholder="City"
+              placeholder="City *"
               style={{
                 padding: '10px 14px',
                 border: '1.5px solid var(--border-medium)',
                 borderRadius: '6px',
               }}
+              required
               value={city}
               onChange={(e) => setCity(e.target.value)}
+              disabled={isSubmitting}
             />
             <input
               type="text"
-              placeholder="PIN Code"
+              placeholder="6-Digit PIN Code *"
+              maxLength={6}
               style={{
                 padding: '10px 14px',
                 border: '1.5px solid var(--border-medium)',
                 borderRadius: '6px',
               }}
+              required
               value={pincode}
               onChange={(e) => setPincode(e.target.value)}
+              disabled={isSubmitting}
             />
           </div>
         </div>
 
         {errorMessage && (
-          <div style={{ color: '#dc2626', fontSize: '0.85rem', marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-            <AlertCircle size={15} />
+          <div
+            style={{
+              backgroundColor: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '6px',
+              padding: '10px 12px',
+              color: '#dc2626',
+              fontSize: '0.84rem',
+              marginBottom: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <AlertCircle size={16} style={{ flexShrink: 0 }} />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Payment Method Selection */}
         <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '10px' }}>
-          Select Instant Payment:
+          Payment Method:
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
-          <button
-            type="button"
-            className="btn btn-gold"
-            disabled={isSubmitting}
-            style={{ width: '100%', padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-            onClick={() => handleConfirmOrder('Google Pay / PhonePe UPI', 'UPI')}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
+          {checkoutConfig.codEnabled && (
+            <button
+              type="button"
+              className="btn btn-gold"
+              disabled={isSubmitting}
+              style={{
+                width: '100%',
+                padding: '14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+              }}
+              onClick={() => handleConfirmOrder('Cash On Delivery (COD)', 'COD')}
+            >
+              <Banknote size={17} strokeWidth={2.2} />
+              <span>
+                {isSubmitting
+                  ? 'Confirming Your Order...'
+                  : `Confirm Order — ₹${finalTotal.toLocaleString('en-IN')} Cash on Delivery`}
+              </span>
+            </button>
+          )}
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: '6px',
+              border: '1px dashed var(--border-medium)',
+              background: 'var(--bg-surface)',
+              fontSize: '0.78rem',
+              color: 'var(--text-muted)',
+              textAlign: 'center',
+            }}
           >
-            <Zap size={16} strokeWidth={2.4} fill="currentColor" />
-            <span>
-              {isSubmitting
-                ? 'Verifying Order with Server...'
-                : `Pay ₹${finalTotal.toLocaleString('en-IN')} via Instant UPI (GPay / PhonePe / Paytm)`}
-            </span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={isSubmitting}
-            style={{ width: '100%', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-            onClick={() => handleConfirmOrder('Debit / Credit Card', 'CARD')}
-          >
-            <CreditCard size={16} strokeWidth={1.8} />
-            <span>Pay via Debit / Credit Card</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            disabled={isSubmitting}
-            style={{ width: '100%', padding: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-            onClick={() => handleConfirmOrder('Cash On Delivery (COD)', 'COD')}
-          >
-            <Banknote size={16} strokeWidth={1.8} />
-            <span>Pay via Cash on Delivery (COD)</span>
-          </button>
+            Pay safely via Cash or courier UPI scanner at your doorstep. Prepaid online UPI/Card
+            gateway is launching soon.
+          </div>
         </div>
 
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+        <div
+          style={{
+            fontSize: '0.75rem',
+            color: 'var(--text-muted)',
+            textAlign: 'center',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+          }}
+        >
           <ShieldCheck size={14} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
-          <span>All transactions are secured by 256-bit SSL encryption.</span>
+          <span>Encrypted checkout • Verified doorstep delivery across India</span>
         </div>
       </div>
     </div>

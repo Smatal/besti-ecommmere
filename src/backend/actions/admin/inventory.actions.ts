@@ -3,6 +3,7 @@
 import { prisma } from "@/backend/db/client";
 import { client } from "@/backend/sanity/lib/client";
 import { ALL_PRODUCTS_QUERY } from "@/backend/sanity/queries";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export interface AdminInventoryItem {
@@ -21,6 +22,7 @@ export interface AdminInventoryItem {
 }
 
 export async function adminGetInventory(): Promise<AdminInventoryItem[]> {
+  await requireAdminSession();
   try {
     const [sanityProducts, dbInventories] = await Promise.all([
       client.fetch<any[]>(ALL_PRODUCTS_QUERY),
@@ -56,6 +58,7 @@ export async function adminGetInventory(): Promise<AdminInventoryItem[]> {
 }
 
 export async function adminAdjustStock(productId: string, delta: number, reason?: string) {
+  await requireAdminSession();
   try {
     const existing = await prisma.inventory.findUnique({
       where: { productId },
@@ -93,6 +96,7 @@ export async function adminAdjustStock(productId: string, delta: number, reason?
 }
 
 export async function adminUpdateStockThreshold(productId: string, threshold: number) {
+  await requireAdminSession();
   try {
     const updated = await prisma.inventory.update({
       where: { productId },

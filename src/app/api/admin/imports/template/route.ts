@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { ImportService } from "@/backend/services/import.service";
+import { getCurrentAdmin } from "@/backend/lib/admin-auth";
 
 export async function GET() {
   try {
+    const admin = await getCurrentAdmin();
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const buffer = await ImportService.generateTemplateBuffer();
 
     return new NextResponse(new Uint8Array(buffer), {

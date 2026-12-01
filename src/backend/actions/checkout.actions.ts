@@ -1,5 +1,6 @@
 'use server';
 
+import { ZodError } from "zod";
 import { checkoutRequestSchema, CheckoutRequestInput } from "@/shared/schemas/checkout.schema";
 import { OrderService } from "@/backend/services/order.service";
 import { apiSuccess, apiError } from "@/shared/types/api.types";
@@ -10,19 +11,35 @@ export async function processCheckoutAction(rawInput: CheckoutRequestInput) {
     const result = await OrderService.processCheckout(validatedInput);
     return apiSuccess(result);
   } catch (error) {
+    if (error instanceof ZodError) {
+      return apiError(
+        error.issues.map((i) => i.message).join(" • "),
+        "VALIDATION_ERROR"
+      );
+    }
     const message = error instanceof Error ? error.message : "Failed to process order";
     return apiError(message);
   }
 }
 
-export async function trackOrderAction(orderId: string) {
+export async function trackOrderAction(orderId: string, phoneVerification: string) {
   try {
-    if (!orderId || !orderId.trim()) {
+    const cleanId = (orderId || "").trim().toUpperCase();
+    const cleanPhone = (phoneVerification || "").replace(/\D/g, "");
+
+    if (!cleanId) {
       return apiError("Order ID is required");
     }
-    const order = await OrderService.getOrderDetails(orderId.trim());
+    if (cleanPhone.length < 4) {
+      return apiError("Please enter your registered mobile number (or last 4 digits)");
+    }
+
+    const order = await OrderService.getOrderDetails(cleanId, cleanPhone);
     if (!order) {
-      return apiError("No order found with this ID", "NOT_FOUND");
+      return apiError(
+        "No matching order found. Please verify your Order ID and mobile number.",
+        "NOT_FOUND"
+      );
     }
     return apiSuccess(order);
   } catch (error) {
@@ -30,4 +47,3 @@ export async function trackOrderAction(orderId: string) {
     return apiError(message);
   }
 }
-

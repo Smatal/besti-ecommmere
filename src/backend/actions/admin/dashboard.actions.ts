@@ -2,6 +2,7 @@
 
 import { prisma } from "@/backend/db/client";
 import { client } from "@/backend/sanity/lib/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 
 export interface DashboardStats {
   totalRevenue: number;
@@ -22,6 +23,7 @@ export interface DashboardStats {
 }
 
 export async function adminGetDashboardStats(): Promise<DashboardStats> {
+  await requireAdminSession();
   try {
     const today = new Date();
     today.setHours(0, 0, 0, 0);

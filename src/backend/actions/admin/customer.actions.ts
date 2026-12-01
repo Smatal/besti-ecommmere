@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/backend/db/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 
 export interface AdminCustomerView {
   id: string;
@@ -14,6 +15,7 @@ export interface AdminCustomerView {
 }
 
 export async function adminGetCustomers(): Promise<AdminCustomerView[]> {
+  await requireAdminSession();
   try {
     const customers = await prisma.customer.findMany({
       orderBy: { createdAt: "desc" },

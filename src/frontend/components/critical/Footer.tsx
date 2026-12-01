@@ -1,16 +1,19 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useCart } from '@/frontend/context/CartContext';
+import { useCatalog } from '@/frontend/context/CatalogContext';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
-import { CreditCard, Smartphone, ShieldCheck, Truck } from 'lucide-react';
+import { Banknote, CreditCard, Smartphone, ShieldCheck, Truck } from 'lucide-react';
 
 interface FooterProps {
   onSelectCategory?: (category: string) => void;
 }
 
 export function Footer({ onSelectCategory }: FooterProps) {
-  const { openCart, closePdp } = useCart();
+  const { closePdp } = useCart();
+  const { checkoutConfig } = useCatalog();
 
   const handleCategoryClick = (cat: string) => {
     closePdp();
@@ -119,15 +122,9 @@ export function Footer({ onSelectCategory }: FooterProps) {
                 </a>
               </li>
               <li>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openCart();
-                  }}
-                >
+                <Link href="/track-order" onClick={() => closePdp()}>
                   Track Order Status
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#faq">Shipping &amp; Returns Policy</a>
@@ -136,7 +133,9 @@ export function Footer({ onSelectCategory }: FooterProps) {
                 <a href="#faq">Dermatologist Consultation</a>
               </li>
               <li>
-                <a href="#faq">Contact Bestie Support</a>
+                <a href={`mailto:${checkoutConfig.supportEmail}`}>
+                  Contact Support ({checkoutConfig.supportEmail})
+                </a>
               </li>
             </ul>
           </div>
@@ -144,18 +143,27 @@ export function Footer({ onSelectCategory }: FooterProps) {
           <div className="footer-col">
             <h4>Safe &amp; Verified Checkout</h4>
             <p style={{ fontSize: '0.85rem', color: '#9ca3af', marginBottom: '12px' }}>
-              Supports all major UPI methods (Google Pay, PhonePe, Paytm), Credit/Debit Cards, and Cash
-              on Delivery.
+              {checkoutConfig.razorpayEnabled
+                ? 'Supports all major UPI methods (Google Pay, PhonePe, Paytm), Credit/Debit Cards, and Cash on Delivery.'
+                : 'Nationwide Cash on Delivery (COD) supported — pay safely by cash or doorstep UPI scanner when your order arrives.'}
             </p>
             <div className="footer-trust-badges">
-              <div className="footer-trust-pill" title="Credit & Debit Cards">
-                <CreditCard size={16} strokeWidth={1.8} />
-                <span>Cards</span>
+              <div className="footer-trust-pill" title="Cash on Delivery Supported">
+                <Banknote size={16} strokeWidth={1.8} />
+                <span>Cash on Delivery</span>
               </div>
-              <div className="footer-trust-pill" title="Instant UPI (Google Pay, PhonePe, Paytm)">
-                <Smartphone size={16} strokeWidth={1.8} />
-                <span>Instant UPI</span>
-              </div>
+              {checkoutConfig.razorpayEnabled && (
+                <>
+                  <div className="footer-trust-pill" title="Credit & Debit Cards">
+                    <CreditCard size={16} strokeWidth={1.8} />
+                    <span>Cards</span>
+                  </div>
+                  <div className="footer-trust-pill" title="Instant UPI (Google Pay, PhonePe, Paytm)">
+                    <Smartphone size={16} strokeWidth={1.8} />
+                    <span>Instant UPI</span>
+                  </div>
+                </>
+              )}
               <div className="footer-trust-pill" title="256-Bit SSL Encrypted">
                 <ShieldCheck size={16} strokeWidth={1.8} />
                 <span>256-Bit SSL</span>

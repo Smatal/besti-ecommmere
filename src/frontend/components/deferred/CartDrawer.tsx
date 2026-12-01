@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useCart } from '@/frontend/context/CartContext';
-import { X, Zap, ShoppingBag, CheckCircle2, Tag, Sparkles } from 'lucide-react';
+import { useCatalog } from '@/frontend/context/CatalogContext';
+import { X, ShoppingBag, CheckCircle2, Tag, ArrowRight } from 'lucide-react';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
 
 export function CartDrawer() {
+  const { checkoutConfig, featuredCoupons } = useCatalog();
   const {
     cart,
     isCartOpen,
@@ -13,8 +15,10 @@ export function CartDrawer() {
     openCheckout,
     subtotal,
     discountAmount,
+    shippingFee,
     finalTotal,
     appliedCoupon,
+    isApplyingCoupon,
     applyCoupon,
     removeCoupon,
     updateItemQty,
@@ -42,20 +46,31 @@ export function CartDrawer() {
     };
   }, [isCartOpen, closeCart]);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (couponInput.trim()) {
-      if (applyCoupon(couponInput)) {
+    if (couponInput.trim() && !isApplyingCoupon) {
+      const ok = await applyCoupon(couponInput);
+      if (ok) {
         setCouponInput('');
       }
     }
   };
 
-  const handleQuickApply = (code: string) => {
-    applyCoupon(code);
+  const handleQuickApply = async (code: string) => {
+    if (!isApplyingCoupon) {
+      await applyCoupon(code);
+    }
   };
 
   if (!isCartOpen) return null;
+
+  const chipsToDisplay =
+    featuredCoupons.length > 0
+      ? featuredCoupons
+      : [
+          { code: 'BESTIE10', label: 'BESTIE10 (10% OFF)', minOrderValue: 499 },
+          { code: 'GLOW20', label: 'GLOW20 (20% OFF)', minOrderValue: 999 },
+        ];
 
   return (
     <>
@@ -118,7 +133,8 @@ export function CartDrawer() {
                   document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
-                Start Exploring Products
+                <ShoppingBag size={16} strokeWidth={2.2} />
+                <span>Start Exploring Products</span>
               </button>
             </div>
           ) : (
@@ -167,7 +183,7 @@ export function CartDrawer() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <CheckCircle2 size={16} strokeWidth={2.2} style={{ color: '#166534' }} />
                   <span style={{ fontWeight: 700, color: '#166534', fontSize: '0.82rem' }}>
-                    {appliedCoupon.code} ({appliedCoupon.pct}% OFF Applied)
+                    {appliedCoupon.code} ({appliedCoupon.label} Applied)
                   </span>
                 </div>
                 <button
@@ -192,26 +208,36 @@ export function CartDrawer() {
                   placeholder="Enter coupon code (e.g. BESTIE10)"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
+                  disabled={isApplyingCoupon}
                 />
                 <button
                   type="submit"
                   className="btn btn-outline"
+                  disabled={isApplyingCoupon}
                   style={{ padding: '8px 14px', fontSize: '0.8rem' }}
                 >
-                  Apply
+                  {isApplyingCoupon ? 'Checking...' : 'Apply'}
                 </button>
               </form>
             )}
 
             <div className="coupon-chips">
-              <span className="coupon-chip" onClick={() => handleQuickApply('BESTIE10')} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Tag size={12} strokeWidth={2} />
-                <span>BESTIE10 (10% OFF)</span>
-              </span>
-              <span className="coupon-chip" onClick={() => handleQuickApply('DIWALI20')} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Sparkles size={12} strokeWidth={2} />
-                <span>DIWALI20 (20% OFF)</span>
-              </span>
+              {chipsToDisplay.map((chip) => (
+                <span
+                  key={chip.code}
+                  className="coupon-chip"
+                  onClick={() => handleQuickApply(chip.code)}
+                  title={
+                    chip.minOrderValue > 0
+                      ? `Minimum order ₹${chip.minOrderValue}`
+                      : undefined
+                  }
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <Tag size={12} strokeWidth={2} />
+                  <span>{chip.label}</span>
+                </span>
+              ))}
             </div>
           </div>
         )}
@@ -233,18 +259,25 @@ export function CartDrawer() {
               </div>
             )}
 
+            <div className="cart-subtotal-row">
+              <span>Delivery Fee:</span>
+              <strong style={{ color: shippingFee === 0 ? '#166534' : undefined }}>
+                {shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}
+              </strong>
+            </div>
+
             <div className="cart-subtotal-row final-total-row">
               <span>Total Payable:</span>
               <strong id="cartFinalTotal">₹{finalTotal.toLocaleString('en-IN')}</strong>
             </div>
 
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
-              Tax included • Free Shipping on orders above ₹499
+              Tax included • Free Shipping on orders above ₹{checkoutConfig.freeShippingThreshold}
             </div>
 
             <button className="checkout-btn" onClick={openCheckout}>
-              <span>Proceed to Instant 1-Click Checkout</span>
-              <Zap size={16} strokeWidth={2.5} fill="#121316" color="#121316" />
+              <span>Proceed to Secure Checkout</span>
+              <ArrowRight size={16} strokeWidth={2.4} />
             </button>
           </div>
         )}
@@ -252,4 +285,3 @@ export function CartDrawer() {
     </>
   );
 }
-

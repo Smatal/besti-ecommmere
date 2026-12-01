@@ -1,16 +1,14 @@
-"use client";
+import { redirect } from "next/navigation";
+import { getCurrentAdmin } from "@/backend/lib/admin-auth";
+import { StudioEmbed } from "@/frontend/components/admin/StudioEmbed";
 
-import { NextStudio } from "next-sanity/studio";
-import baseConfig from "../../../../../sanity.config";
-import { useMemo } from "react";
+export const revalidate = 0;
 
-export default function AdminStudioPage() {
-  const adminStudioConfig = useMemo(() => {
-    return {
-      ...baseConfig,
-      basePath: "/admin/studio",
-    };
-  }, []);
+export default async function AdminStudioPage() {
+  const admin = await getCurrentAdmin();
+  if (!admin) {
+    redirect("/admin/login");
+  }
 
   return (
     <div
@@ -21,8 +19,7 @@ export default function AdminStudioPage() {
         border: "1px solid #e2e8f0",
       }}
     >
-      <NextStudio config={adminStudioConfig} />
+      <StudioEmbed basePath="/admin/studio" />
     </div>
   );
 }
-

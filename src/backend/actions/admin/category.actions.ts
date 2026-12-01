@@ -3,6 +3,7 @@
 import { client, writeClient } from "@/backend/sanity/lib/client";
 import { ALL_CATEGORIES_QUERY, ALL_PRODUCTS_QUERY } from "@/backend/sanity/queries";
 import { prisma } from "@/backend/db/client";
+import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export interface AdminCategoryItem {
@@ -15,6 +16,7 @@ export interface AdminCategoryItem {
 }
 
 export async function adminGetCategories(): Promise<AdminCategoryItem[]> {
+  await requireAdminSession();
   try {
     const [categories, products] = await Promise.all([
       client.fetch<any[]>(ALL_CATEGORIES_QUERY),
@@ -42,6 +44,7 @@ export async function adminGetCategories(): Promise<AdminCategoryItem[]> {
 }
 
 export async function adminCreateCategory(name: string, description?: string) {
+  await requireAdminSession();
   try {
     const trimmed = name.trim();
     if (!trimmed) return { success: false, error: "Category name is required" };
@@ -76,6 +79,7 @@ export async function adminCreateCategory(name: string, description?: string) {
 }
 
 export async function adminDeleteCategory(categoryId: string) {
+  await requireAdminSession();
   try {
     await writeClient.delete(categoryId);
 
