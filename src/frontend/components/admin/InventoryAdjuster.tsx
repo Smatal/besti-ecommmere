@@ -212,7 +212,7 @@ export function InventoryAdjuster({
                   className="admin-btn admin-btn-primary"
                   disabled={isPending || !customDelta}
                 >
-                  {isPending ? "Updating Neon DB..." : "Save Stock Change"}
+                  {isPending ? "Saving..." : "Save Stock Change"}
                 </button>
               </div>
             </form>

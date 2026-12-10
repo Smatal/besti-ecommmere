@@ -12,7 +12,7 @@ export default async function AdminInventoryPage() {
         <div>
           <h1 className="admin-page-title">Inventory Stock Warehouse</h1>
           <p className="admin-page-subtitle">
-            PostgreSQL-backed stock levels with real-time atomic adjustments and threshold alerts.
+            Stock for every product, with low-stock and out-of-stock alerts.
           </p>
         </div>
       </div>

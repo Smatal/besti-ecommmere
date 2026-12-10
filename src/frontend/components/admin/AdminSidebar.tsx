@@ -17,6 +17,7 @@ import {
   ScrollText,
   BarChart3,
   ExternalLink,
+  X,
 } from "lucide-react";
 
 interface NavItem {
@@ -95,6 +96,12 @@ export function AdminSidebar({
     items: group.items.filter((item) => isManager || !item.managerOnly),
   })).filter((group) => group.items.length > 0);
   const pathname = usePathname();
+  // Highlight only the closest match, so /admin/products/import lights up
+  // "Excel Bulk Import" and not "Products" as well.
+  const activeHref = navGroups
+    .flatMap((g) => g.items)
+    .filter((i) => !i.external && (pathname === i.href || pathname.startsWith(i.href + "/")))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <aside className={`admin-sidebar ${isOpen ? "open" : ""}`}>
@@ -104,6 +111,9 @@ export function AdminSidebar({
           <div className="admin-brand-title">Bestie Cares</div>
           <div className="admin-brand-subtitle">Clinical Admin</div>
         </div>
+        <button type="button" className="admin-sidebar-close" onClick={onClose} aria-label="Close menu">
+          <X size={18} />
+        </button>
       </div>
 
       <nav className="admin-nav">
@@ -111,10 +121,7 @@ export function AdminSidebar({
           <div key={group.title}>
             <div className="admin-nav-group-title">{group.title}</div>
             {group.items.map((item) => {
-              const isActive =
-                item.href === "/admin/dashboard"
-                  ? pathname === "/admin/dashboard"
-                  : pathname === item.href || pathname.startsWith(item.href + "/");
+              const isActive = !item.external && item.href === activeHref;
 
               return (
                 <Link

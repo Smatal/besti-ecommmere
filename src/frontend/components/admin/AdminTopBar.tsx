@@ -30,20 +30,11 @@ export function AdminTopBar({
         >
           <Menu size={18} />
         </button>
-
-        <div className="admin-search-wrapper" style={{ display: "none" }}>
-          <Search size={16} className="admin-search-icon" />
-          <input
-            type="text"
-            className="admin-search-input"
-            placeholder="Search orders, customers, or SKUs..."
-          />
-        </div>
       </div>
 
       <div className="admin-topbar-actions">
-        <Link href="/" target="_blank" className="admin-topbar-link">
-          <span>View Live Store</span>
+        <Link href="/" target="_blank" className="admin-topbar-link" title="View Live Store">
+          <span className="admin-hide-sm">View Live Store</span>
           <ExternalLink size={14} />
         </Link>
 
@@ -51,10 +42,10 @@ export function AdminTopBar({
           <div className="admin-avatar">
             <ShieldCheck size={18} />
           </div>
-          <div style={{ fontSize: "0.82rem", lineHeight: 1.2 }}>
+          <div className="admin-hide-sm" style={{ fontSize: "0.82rem", lineHeight: 1.2 }}>
             <div style={{ fontWeight: 700, color: "#0f172a" }}>{admin.name}</div>
             <div style={{ color: "#0f766e", fontSize: "0.72rem", fontWeight: 600 }}>
-              {admin.role}
+              {admin.role.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
             </div>
           </div>
         </div>
@@ -67,7 +58,7 @@ export function AdminTopBar({
             style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <LogOut size={14} />
-            <span>Sign Out</span>
+            <span className="admin-hide-sm">Sign Out</span>
           </button>
         </form>
       </div>

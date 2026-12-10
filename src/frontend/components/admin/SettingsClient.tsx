@@ -15,7 +15,18 @@ interface SettingItem {
   isMultiline: boolean;
 }
 
-export function SettingsClient({ settings }: { settings: SettingItem[] }) {
+/** Settings the storefront does not read yet; hidden so they don't look like they do something. */
+const UNUSED_KEYS = new Set(["store_name", "store_tagline", "enable_order_emails"]);
+const BOOLEAN_KEYS = new Set(["cod_enabled", "razorpay_enabled"]);
+const NUMBER_KEYS = new Set(["free_shipping_threshold", "standard_shipping_fee"]);
+const GROUP_TITLES: Record<string, string> = {
+  general: "Store Contact Details",
+  shipping: "Delivery Charges",
+  payments: "Payment Methods",
+};
+
+export function SettingsClient({ settings: allSettings }: { settings: SettingItem[] }) {
+  const settings = allSettings.filter((s) => !UNUSED_KEYS.has(s.key));
   const [values, setValues] = useState<Record<string, string>>(() => {
     const map: Record<string, string> = {};
     settings.forEach((s) => {
@@ -45,9 +56,9 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
     });
   };
 
-  const handleSave = (key: string) => {
+  const handleSave = (key: string, override?: string) => {
     startTransition(async () => {
-      const res = await adminUpdateSetting(key, values[key] || "");
+      const res = await adminUpdateSetting(key, override ?? (values[key] || ""));
       if (res.success) {
         setSavedKeys((prev) => ({ ...prev, [key]: true }));
         setTimeout(() => {
@@ -55,6 +66,10 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
         }, 2500);
       } else {
         alert(res.error || "Failed to update setting");
+        if (override !== undefined) {
+          // Roll the switch back if the save failed.
+          setValues((prev) => ({ ...prev, [key]: override === "true" ? "false" : "true" }));
+        }
       }
     });
   };
@@ -87,7 +102,7 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
                 style={{ textTransform: "capitalize", display: "flex", alignItems: "center", gap: "8px" }}
               >
                 <Settings size={18} color="#0f766e" />
-                <span>{groupName} Configuration</span>
+                <span>{GROUP_TITLES[groupName] ?? `${groupName} Settings`}</span>
               </div>
             </div>
 
@@ -114,11 +129,29 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
                         <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{s.description}</div>
                       )}
                     </div>
-                    <div style={{ fontFamily: "monospace", fontSize: "0.72rem", color: "#94a3b8" }}>
-                      {s.key}
-                    </div>
+                    {BOOLEAN_KEYS.has(s.key) && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={values[s.key] === "true"}
+                        aria-label={s.label}
+                        className={`admin-switch${values[s.key] === "true" ? " on" : ""}`}
+                        disabled={isPending}
+                        onClick={() => {
+                          const next = values[s.key] === "true" ? "false" : "true";
+                          setValues((prev) => ({ ...prev, [s.key]: next }));
+                          handleSave(s.key, next);
+                        }}
+                      >
+                        <span className="admin-switch-knob" />
+                        <span className="admin-switch-label">
+                          {savedKeys[s.key] ? "Saved" : values[s.key] === "true" ? "On" : "Off"}
+                        </span>
+                      </button>
+                    )}
                   </div>
 
+                  {!BOOLEAN_KEYS.has(s.key) && (
                   <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                     {s.isMultiline ? (
                       <textarea
@@ -132,7 +165,8 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
                       />
                     ) : (
                       <input
-                        type="text"
+                        type={NUMBER_KEYS.has(s.key) ? "number" : "text"}
+                        min={NUMBER_KEYS.has(s.key) ? 0 : undefined}
                         className="admin-input"
                         value={values[s.key] || ""}
                         onChange={(e) =>
@@ -164,6 +198,7 @@ export function SettingsClient({ settings }: { settings: SettingItem[] }) {
                       )}
                     </button>
                   </div>
+                  )}
                 </div>
               ))}
             </div>

@@ -23,7 +23,7 @@ export default async function AdminDashboardPage() {
         <div>
           <h1 className="admin-page-title">Store Operations Dashboard</h1>
           <p className="admin-page-subtitle">
-            Real-time analytics across Neon Database, Sanity CMS, and Razorpay.
+            Sales, orders, customers and stock at a glance.
           </p>
         </div>
 
@@ -32,9 +32,9 @@ export default async function AdminDashboardPage() {
             <Upload size={16} />
             <span>Bulk Import Excel</span>
           </Link>
-          <Link href="/admin/studio" className="admin-btn admin-btn-primary">
+          <Link href="/admin/products/new" className="admin-btn admin-btn-primary">
             <Plus size={16} />
-            <span>Add Sanity Product</span>
+            <span>Add Product</span>
           </Link>
         </div>
       </div>
@@ -70,7 +70,7 @@ export default async function AdminDashboardPage() {
         </div>
 
         <div className="admin-kpi-card">
-          <div className="admin-kpi-label">Sanity Catalog Items</div>
+          <div className="admin-kpi-label">Catalog Products</div>
           <div className="admin-kpi-value">{stats.totalProducts}</div>
           <div className="admin-kpi-footer">
             <span>Active clinical formulations</span>
@@ -163,7 +163,7 @@ export default async function AdminDashboardPage() {
               style={{ justifyContent: "flex-start", height: "42px" }}
             >
               <Package size={18} color="#0f766e" />
-              <span>Adjust Neon DB Inventory & Stock Levels</span>
+              <span>Adjust Inventory & Stock Levels</span>
             </Link>
             <Link
               href="/admin/marketing"
@@ -174,12 +174,12 @@ export default async function AdminDashboardPage() {
               <span>Issue New Promotional Coupon Code</span>
             </Link>
             <Link
-              href="/admin/studio"
+              href="/admin/products/new"
               className="admin-btn admin-btn-outline"
               style={{ justifyContent: "flex-start", height: "42px" }}
             >
               <Plus size={18} color="#0f766e" />
-              <span>Open Embedded Sanity Studio CMS</span>
+              <span>Add a New Product</span>
             </Link>
           </div>
         </div>
