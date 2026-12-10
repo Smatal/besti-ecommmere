@@ -19,7 +19,7 @@ export function BestsellersSection({ initialCategory = 'all' }: BestsellersSecti
       : products.filter((p) => {
           if (activeCategory === 'sunscreen') return p.category === 'sunscreen';
           if (activeCategory === 'serums' || activeCategory === 'serum') return p.category === 'serums' || p.category === 'serum';
-          if (activeCategory === 'cleansers') return p.category === 'cleansers' || p.category === 'facewash' || p.category === 'lotion';
+          if (activeCategory === 'cleansers') return p.category === 'cleansers' || p.category === 'facewash' || p.category === 'lotion' || p.category === 'moisturizer';
           if (activeCategory === 'haircare') return p.category === 'haircare';
           return p.category === activeCategory;
         });
@@ -28,11 +28,10 @@ export function BestsellersSection({ initialCategory = 'all' }: BestsellersSecti
     <section className="section-padding" id="bestsellers">
       <div className="container">
         <div className="section-header">
-          <span className="section-subhead">Doctor Formulated Essentials</span>
+          <span className="section-subhead">Gentle, Skin-Conscious Care</span>
           <h2 className="section-title">Explore Our Bestsellers</h2>
           <p className="section-description">
-            Each formula is balanced with high-performance active percentages for guaranteed results
-            without sensitivity.
+            Gentle, skin-conscious formulations tailored to different skin types and concerns.
           </p>
         </div>
 
@@ -60,7 +59,7 @@ export function BestsellersSection({ initialCategory = 'all' }: BestsellersSecti
             className={`category-tab-btn ${activeCategory === 'cleansers' ? 'active' : ''}`}
             onClick={() => setActiveCategory('cleansers')}
           >
-            Cleansers &amp; Lotions
+            Cleansers &amp; Moisturizers
           </button>
           <button
             className={`category-tab-btn ${activeCategory === 'haircare' ? 'active' : ''}`}

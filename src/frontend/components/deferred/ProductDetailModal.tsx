@@ -194,21 +194,19 @@ export function ProductDetailModal() {
             <h1 className="pdp-product-title">{product.name}</h1>
             <p className="pdp-product-subtitle">{product.subtitle}</p>
 
-            <div className="pdp-social-proof-line">
-              <span className="stars-gold">★★★★★</span>
-              <strong>{product.rating} / 5.0</strong>
-              <span style={{ color: 'var(--text-muted)' }}>
-                ({product.reviewsCount} Verified Reviews)
-              </span>
-              <span>•</span>
-              <span style={{ color: '#166534', fontWeight: 700 }}>
-                ✓ In-Vivo ISO 24444 Certified
-              </span>
-            </div>
+            {product.reviewsCount > 0 && (
+              <div className="pdp-social-proof-line">
+                <span className="stars-gold">★★★★★</span>
+                <strong>{product.rating} / 5.0</strong>
+                <span style={{ color: 'var(--text-muted)' }}>
+                  ({product.reviewsCount} Verified Reviews)
+                </span>
+              </div>
+            )}
 
             {/* Benefit Pill Cloud */}
             <div className="pdp-benefit-pill-cloud">
-              {product.highlights.map((h, i) => (
+              {(product.highlights ?? []).map((h, i) => (
                 <span className="pdp-pill" key={i}>
                   {h}
                 </span>
@@ -407,7 +405,7 @@ export function ProductDetailModal() {
               className={`pdp-tab-trigger ${activeTab === 'inci' ? 'active' : ''}`}
               onClick={() => setActiveTab('inci')}
             >
-              Ingredients (INCI)
+              Ingredients
             </button>
           </div>
 
@@ -434,7 +432,7 @@ export function ProductDetailModal() {
                   Application Protocol:
                 </h4>
                 <ol style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
-                  {product.howToUse.map((step, i) => (
+                  {(product.howToUse ?? []).map((step, i) => (
                     <li key={i}>{step}</li>
                   ))}
                 </ol>
@@ -446,7 +444,7 @@ export function ProductDetailModal() {
             <div className="pdp-tab-pane active" style={{ display: 'block' }}>
               <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
                 <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '8px' }}>
-                  Full Active Ingredient Breakdown:
+                  Ingredients:
                 </h4>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
                   {product.inci}

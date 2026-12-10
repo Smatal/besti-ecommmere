@@ -39,14 +39,17 @@ async function seedAdminData() {
   }
   console.log("✅ Store settings seeded");
 
-  // 3. Seed Default Inventory for 9 Clinical Products
+  // 3. Seed Default Inventory for the 12 catalog products
   const products = [
     { productId: "sunscreen", availableStock: 120, lowStockThreshold: 20 },
     { productId: "vitaminc", availableStock: 85, lowStockThreshold: 15 },
     { productId: "collagen", availableStock: 45, lowStockThreshold: 10 },
     { productId: "facewash", availableStock: 150, lowStockThreshold: 25 },
     { productId: "kojic", availableStock: 60, lowStockThreshold: 15 },
-    { productId: "undereye", availableStock: 90, lowStockThreshold: 15 },
+    { productId: "glycolic", availableStock: 50, lowStockThreshold: 10 },
+    { productId: "niacinamide", availableStock: 50, lowStockThreshold: 10 },
+    { productId: "antiacne", availableStock: 50, lowStockThreshold: 10 },
+    { productId: "tinted", availableStock: 50, lowStockThreshold: 10 },
     { productId: "lotion", availableStock: 75, lowStockThreshold: 15 },
     { productId: "shampoo", availableStock: 40, lowStockThreshold: 10 },
     { productId: "conditioner", availableStock: 55, lowStockThreshold: 10 },

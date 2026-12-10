@@ -4,20 +4,20 @@ import React, { useState } from 'react';
 
 const FAQS = [
   {
-    q: 'Will the Aqua Gel Sunscreen SPF 50+ leave any white cast on melanin-rich skin?',
-    a: 'Absolutely not. Bestie Cares Aqua Gel Sunscreen is formulated with micro-encapsulated organic UV filters that melt into a transparent, invisible water finish upon application. It has undergone extensive clinical testing across Indian Fitzpatrick skin types III to VI with 100% invisible finish verified.',
+    q: 'Which sunscreen should I choose?',
+    a: 'Our recommendation chart pairs the Aqua Gel Sunscreen SPF 50+ PA++++ with dry and sensitive skin, and the Tinted Sunscreen with oily and combination skin. The Aqua Gel has a lightweight gel texture; the Tinted Sunscreen uses Iron Oxides for a natural-looking tinted finish. Use sunscreen in the morning and reapply according to exposure and the directions on the pack.',
   },
   {
-    q: 'Can I use 20% Vitamin C and 2% Kojic Acid together?',
-    a: 'Yes, but we recommend splitting them between AM and PM routines for optimal efficacy. Use the Vitamin C 20% Brightening Serum in the morning followed by your Aqua Gel Sunscreen SPF 50+. Use the 2% Kojic Acid Serum at night before your Ceramide Moisturizer.',
+    q: 'Can I use Niacinamide with Kojic Acid or Vitamin C?',
+    a: 'Kojic Acid Serum and Niacinamide Serum, and Vitamin C Serum and Niacinamide Serum, can generally be used in the same routine if tolerated. Our kits are suggested combinations, not a requirement to layer every product at once, so introduce active serums gradually, especially on sensitive skin.',
   },
   {
     q: 'How fast is shipping and is Cash on Delivery (COD) available?',
     a: 'Orders are dispatched within 24 hours from our climate-controlled warehouse. Delivery typically takes 2 to 4 business days across metro and tier-2 Indian cities. Cash on Delivery (COD) is fully supported nationwide (prepaid online UPI/card checkout is launching soon).',
   },
   {
-    q: 'Are Bestie Cares formulations safe for sensitive and acne-prone skin?',
-    a: 'Every Bestie Cares formulation is dermatologist patch-tested, non-comedogenic, and 100% free of parabens, sulfates, phthalates, and synthetic artificial perfumes. All actives are buffered with soothing botanicals like Licorice, Panthenol, and Allantoin.',
+    q: 'I have sensitive or acne-prone skin. How should I start?',
+    a: 'Choose products by your skin type, sensitivity and tolerance using the routine finder above. Introduce active serums one at a time and avoid starting several exfoliating products together. If you use the Glycolic Acid Face Wash with the Anti-Acne Serum, adjust the frequency or use them on alternate days as tolerated.',
   },
 ];
 

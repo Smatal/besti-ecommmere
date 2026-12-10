@@ -1,38 +1,49 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Product } from '@/shared/types/product';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
+import { Sparkles, Target, Droplets, Feather, Scale, Eye, Leaf } from 'lucide-react';
 import {
-  Sparkles,
-  Sun,
-  FlaskConical,
-  Droplets,
-  Leaf,
-  Target,
-  Dna,
-  Eye,
-  Scissors,
-  Layers,
-  Heart,
-  Scale,
-  Feather,
-} from 'lucide-react';
+  ROUTINE_CONCERNS,
+  ROUTINE_SKIN_TYPES,
+  ROUTINE_GUIDANCE,
+  getRoutine,
+  RoutineStep,
+} from '@/shared/data/routine-matrix';
+
+type SkinType = (typeof ROUTINE_SKIN_TYPES)[number]['id'];
+
+const AREA_GROUPS: { area: 'face' | 'eye' | 'hair'; title: string; icon: React.ReactNode }[] = [
+  { area: 'face', title: 'Face care', icon: <Sparkles size={14} strokeWidth={2} /> },
+  { area: 'eye', title: 'Under-eye care', icon: <Eye size={14} strokeWidth={2} /> },
+  { area: 'hair', title: 'Scalp & hair care', icon: <Leaf size={14} strokeWidth={2} /> },
+];
+
+const SKIN_ICONS: Record<SkinType, React.ReactNode> = {
+  'dry-sensitive': <Feather size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
+  oily: <Droplets size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
+  combination: <Scale size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
+};
 
 export function RoutineFinderSection() {
-  const { products } = useCatalog();
+  const { getProductById } = useCatalog();
   const { openPdp, addToCart } = useCart();
-  const [activeMenu, setActiveMenu] = useState<'product' | 'concern' | 'skintype' | null>(null);
+  const [activeMenu, setActiveMenu] = useState<'concern' | 'skintype' | null>(null);
 
-  const [selectedProduct, setSelectedProduct] = useState({ val: 'all', label: 'All Products' });
-  const [selectedConcern, setSelectedConcern] = useState({ val: 'all', label: 'All Concerns' });
-  const [selectedSkinType, setSelectedSkinType] = useState({ val: 'all', label: 'All Types' });
-
-  const [results, setResults] = useState<Product[] | null>(null);
+  const [concernId, setConcernId] = useState(ROUTINE_CONCERNS[0].id);
+  const [skinType, setSkinType] = useState<SkinType>('dry-sensitive');
+  const [results, setResults] = useState<RoutineStep[] | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close menus when clicking outside
+  const concern = ROUTINE_CONCERNS.find((c) => c.id === concernId) ?? ROUTINE_CONCERNS[0];
+  const skinTypeApplies = !concern.routines.all;
+  const skinLabel = skinTypeApplies
+    ? ROUTINE_SKIN_TYPES.find((s) => s.id === skinType)?.label
+    : concern.area === 'hair'
+      ? 'All hair types'
+      : 'All skin types';
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -43,40 +54,30 @@ export function RoutineFinderSection() {
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  const toggleDropdown = (menu: 'product' | 'concern' | 'skintype', e: React.MouseEvent) => {
+  const toggleDropdown = (menu: 'concern' | 'skintype', e: React.MouseEvent) => {
     e.stopPropagation();
+    if (menu === 'skintype' && !skinTypeApplies) return;
     setActiveMenu((prev) => (prev === menu ? null : menu));
   };
 
-  const handleSelect = (
-    type: 'product' | 'concern' | 'skintype',
-    val: string,
-    label: string,
-    e: React.MouseEvent
-  ) => {
+  const pickConcern = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (type === 'product') setSelectedProduct({ val, label });
-    if (type === 'concern') setSelectedConcern({ val, label });
-    if (type === 'skintype') setSelectedSkinType({ val, label });
+    setConcernId(id);
+    setResults(null);
     setActiveMenu(null);
   };
 
-  const runFinder = () => {
-    const matches = products.filter((p) => {
-      const catMatch =
-        selectedProduct.val === 'all' ||
-        p.category === selectedProduct.val ||
-        (selectedProduct.val === 'serums' && (p.category === 'serums' || p.category === 'serum')) ||
-        (selectedProduct.val === 'cleansers' && (p.category === 'cleansers' || p.category === 'facewash' || p.category === 'lotion'));
-      const conMatch = selectedConcern.val === 'all' || p.concern === selectedConcern.val;
-      const skinMatch =
-        selectedSkinType.val === 'all' ||
-        p.skinType === 'all' ||
-        p.skinType === selectedSkinType.val;
-      return catMatch && conMatch && skinMatch;
-    });
-    setResults(matches);
+  const pickSkinType = (id: SkinType, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSkinType(id);
+    setResults(null);
+    setActiveMenu(null);
   };
+
+  const steps = results ?? [];
+  const available = steps
+    .map((s) => (s.productId ? getProductById(s.productId) : undefined))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
     <section className="container routine-finder-section" id="routineFinder" ref={containerRef}>
@@ -84,249 +85,99 @@ export function RoutineFinderSection() {
         <div className="finder-header">
           <h3 className="finder-main-title">Not Sure Where to Start? Let&apos;s Make This Easy.</h3>
           <p className="finder-main-sub">
-            Select a product, match your concern &amp; get personalised recommendations
+            Pick your concern and skin type to get the BestieCares combination recommended for it
           </p>
         </div>
 
-        {/* Segmented Chosen-Style Filter Bar */}
         <div className="segmented-finder-bar">
-          {/* Segment 1: Product */}
-          <div
-            className={`finder-segment ${activeMenu === 'product' ? 'active' : ''}`}
-            onClick={(e) => toggleDropdown('product', e)}
-          >
-            <span className="segment-label">PRODUCT</span>
-            <div className="segment-trigger">
-              <span className="segment-val-text">{selectedProduct.label}</span>
-              <span className="segment-chevron">▾</span>
-            </div>
-
-            {/* Custom Luxury Dropdown */}
-            <div className={`custom-dropdown-menu ${activeMenu === 'product' ? 'active' : ''}`}>
-              <div
-                className={`dropdown-item ${selectedProduct.val === 'all' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('product', 'all', 'All Products', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Sparkles size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>All Formulations</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedProduct.val === 'sunscreen' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('product', 'sunscreen', 'Sunscreen', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Sun size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Sunscreen (SPF 50+ PA++++)</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedProduct.val === 'serums' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('product', 'serums', 'Face Serums', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <FlaskConical size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Face Serums (Vit C, Collagen, Kojic)</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedProduct.val === 'cleansers' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('product', 'cleansers', 'Cleansers & Lotions', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Droplets size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Cleansers &amp; Lotions</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedProduct.val === 'haircare' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('product', 'haircare', 'Hair & Scalp Therapy', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Leaf size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Hair &amp; Scalp Therapy</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="segment-divider"></div>
-
-          {/* Segment 2: Concern */}
+          {/* Concern */}
           <div
             className={`finder-segment ${activeMenu === 'concern' ? 'active' : ''}`}
             onClick={(e) => toggleDropdown('concern', e)}
           >
             <span className="segment-label">CONCERN</span>
             <div className="segment-trigger">
-              <span className="segment-val-text">{selectedConcern.label}</span>
+              <span className="segment-val-text">{concern.label}</span>
               <span className="segment-chevron">▾</span>
             </div>
 
-            <div className={`custom-dropdown-menu ${activeMenu === 'concern' ? 'active' : ''}`}>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'all' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'all', 'All Concerns', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Target size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>All Skin Concerns</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'sun' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'sun', 'Sun Protection & Tanning', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Sun size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Sun Protection &amp; Tanning</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'pigmentation' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'pigmentation', 'Dark Spots & Melasma', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Sparkles size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Dark Spots &amp; Melasma</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'aging' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'aging', 'Fine Lines & Elasticity', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Dna size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Fine Lines &amp; Elasticity</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'undereye' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'undereye', 'Dark Circles & Puffy Eyes', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Eye size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Dark Circles &amp; Puffy Eyes</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'dryness' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'dryness', 'Dry & Flaky Barrier', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Droplets size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Dry &amp; Flaky Barrier</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'dandruff' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'dandruff', 'Dandruff & Flakes', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Leaf size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Persistent Scalp Dandruff</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedConcern.val === 'frizz' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('concern', 'frizz', 'Frizzy & Tangled Hair', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Scissors size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Frizzy &amp; Tangled Hair</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
+            <div
+              className={`custom-dropdown-menu ${activeMenu === 'concern' ? 'active' : ''}`}
+              style={{ maxHeight: '340px', overflowY: 'auto' }}
+            >
+              {AREA_GROUPS.map((group) => (
+                <React.Fragment key={group.area}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '10px 14px 4px',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      letterSpacing: '0.08em',
+                      textTransform: 'uppercase',
+                      color: 'var(--gold-dark)',
+                    }}
+                  >
+                    {group.icon}
+                    {group.title}
+                  </div>
+                  {ROUTINE_CONCERNS.filter((c) => c.area === group.area).map((c) => (
+                    <div
+                      key={c.id}
+                      className={`dropdown-item ${concernId === c.id ? 'active' : ''}`}
+                      onClick={(e) => pickConcern(c.id, e)}
+                    >
+                      <span className="item-text">{c.label}</span>
+                      <span className="item-check">✓</span>
+                    </div>
+                  ))}
+                </React.Fragment>
+              ))}
             </div>
           </div>
 
           <div className="segment-divider"></div>
 
-          {/* Segment 3: Skin/Hair Type */}
+          {/* Skin type */}
           <div
             className={`finder-segment ${activeMenu === 'skintype' ? 'active' : ''}`}
             onClick={(e) => toggleDropdown('skintype', e)}
+            style={skinTypeApplies ? undefined : { cursor: 'default', opacity: 0.75 }}
           >
-            <span className="segment-label">SKIN TYPE</span>
+            <span className="segment-label">{concern.area === 'hair' ? 'HAIR TYPE' : 'SKIN TYPE'}</span>
             <div className="segment-trigger">
-              <span className="segment-val-text">{selectedSkinType.label}</span>
-              <span className="segment-chevron">▾</span>
+              <span className="segment-val-text">{skinLabel}</span>
+              {skinTypeApplies && <span className="segment-chevron">▾</span>}
             </div>
 
             <div className={`custom-dropdown-menu ${activeMenu === 'skintype' ? 'active' : ''}`}>
-              <div
-                className={`dropdown-item ${selectedSkinType.val === 'all' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('skintype', 'all', 'All Types', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Layers size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>All Skin / Hair Types</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedSkinType.val === 'oily' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('skintype', 'oily', 'Oily / Acne Prone', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Droplets size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Oily / Acne Prone</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedSkinType.val === 'dry' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('skintype', 'dry', 'Dry / Dehydrated', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Feather size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Dry / Dehydrated</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedSkinType.val === 'sensitive' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('skintype', 'sensitive', 'Sensitive / Reactive', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Heart size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Sensitive / Reactive</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
-              <div
-                className={`dropdown-item ${selectedSkinType.val === 'combination' ? 'active' : ''}`}
-                onClick={(e) => handleSelect('skintype', 'combination', 'Combination Skin', e)}
-              >
-                <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Scale size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />
-                  <span>Combination Skin</span>
-                </span>
-                <span className="item-check">✓</span>
-              </div>
+              {ROUTINE_SKIN_TYPES.map((s) => (
+                <div
+                  key={s.id}
+                  className={`dropdown-item ${skinType === s.id ? 'active' : ''}`}
+                  onClick={(e) => pickSkinType(s.id, e)}
+                >
+                  <span className="item-text" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    {SKIN_ICONS[s.id]}
+                    <span>{s.label}</span>
+                  </span>
+                  <span className="item-check">✓</span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Action Button */}
-          <button type="button" className="btn btn-finder-action" onClick={runFinder}>
+          <button
+            type="button"
+            className="btn btn-finder-action"
+            onClick={() => setResults(getRoutine(concernId, skinType))}
+          >
             FIND WHAT WORKS →
           </button>
         </div>
 
-        {/* Result Dropdown */}
         {results !== null && (
           <div className="finder-result-box" style={{ display: 'block' }}>
             <div
@@ -334,6 +185,8 @@ export function RoutineFinderSection() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
                 marginBottom: '14px',
               }}
             >
@@ -347,27 +200,54 @@ export function RoutineFinderSection() {
                   gap: '8px',
                 }}
               >
-                <span>✨</span> <span>Recommended Clinical Routine:</span>
+                <Target size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+                <span>
+                  {concern.label} · {skinLabel}
+                </span>
               </h4>
-              <button
-                type="button"
-                onClick={() => setResults(null)}
-                style={{
-                  fontSize: '0.8rem',
-                  color: 'var(--text-muted)',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  border: 'none',
-                  background: 'none',
-                }}
-              >
-                Clear Results
-              </button>
+              <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
+                {available.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                    onClick={() => available.forEach((p) => addToCart(p.id))}
+                  >
+                    + Add All {available.length} to Cart
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setResults(null)}
+                  style={{
+                    fontSize: '0.8rem',
+                    color: 'var(--text-muted)',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    border: 'none',
+                    background: 'none',
+                  }}
+                >
+                  Clear Results
+                </button>
+              </div>
             </div>
 
-            {results.length > 0 ? (
-              <div className="finder-results-grid">
-                {results.map((p) => (
+            <div className="finder-results-grid">
+              {steps.map((step, i) => {
+                const p = step.productId ? getProductById(step.productId) : undefined;
+                if (!p) {
+                  return (
+                    <div className="finder-result-card" key={`missing-${i}`}>
+                      <div className="result-card-info">
+                        <span className="result-badge">COMING SOON</span>
+                        <h5 className="result-title">{step.label ?? 'Product'}</h5>
+                        {step.note && <p className="result-desc">{step.note}</p>}
+                      </div>
+                    </div>
+                  );
+                }
+                return (
                   <div className="finder-result-card" key={p.id}>
                     <img
                       src={p.image}
@@ -377,46 +257,30 @@ export function RoutineFinderSection() {
                       style={{ cursor: 'pointer' }}
                     />
                     <div className="result-card-info">
-                      <span className="result-badge">{p.badge}</span>
-                      <h5
-                        className="result-title"
-                        onClick={() => openPdp(p.id)}
-                        style={{ cursor: 'pointer' }}
-                      >
+                      <span className="result-badge">STEP {i + 1}</span>
+                      <h5 className="result-title" onClick={() => openPdp(p.id)} style={{ cursor: 'pointer' }}>
                         {p.name}
                       </h5>
-                      <p className="result-desc">{p.subtitle}</p>
+                      <p className="result-desc">{step.note ? `Use: ${step.note}` : p.subtitle}</p>
                       <div className="result-price-row">
                         <span className="result-price">₹{p.singlePrice}</span>
                         <span className="result-mrp">₹{p.singleMrp}</span>
                       </div>
                     </div>
-                    <button
-                      className="btn btn-gold result-add-btn"
-                      onClick={() => addToCart(p.id)}
-                    >
+                    <button className="btn btn-gold result-add-btn" onClick={() => addToCart(p.id)}>
                       + Add to Routine
                     </button>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p
-                style={{
-                  padding: '24px',
-                  textAlign: 'center',
-                  color: 'var(--text-muted)',
-                  fontSize: '0.92rem',
-                }}
-              >
-                No exact match found for these filters. Try selecting &ldquo;All Formulations&rdquo;
-                or explore our bestsellers below!
-              </p>
-            )}
+                );
+              })}
+            </div>
+
+            <p style={{ marginTop: '14px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+              {ROUTINE_GUIDANCE}
+            </p>
           </div>
         )}
       </div>
     </section>
   );
 }
-

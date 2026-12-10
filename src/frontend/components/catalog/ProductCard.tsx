@@ -67,12 +67,18 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="card-body">
         <div className="card-meta">
           <span className="card-volume">{product.volume}</span>
-          <span className="card-rating">
-            ★ {product.rating}{' '}
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
-              ({product.reviewsCount})
+          {product.reviewsCount > 0 ? (
+            <span className="card-rating">
+              ★ {product.rating}{' '}
+              <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+                ({product.reviewsCount})
+              </span>
             </span>
-          </span>
+          ) : (
+            <span className="card-rating" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>
+              New
+            </span>
+          )}
         </div>
 
         <h3
@@ -84,7 +90,7 @@ export function ProductCard({ product }: ProductCardProps) {
         </h3>
 
         <div className="card-benefit-tags">
-          {product.highlights.slice(0, 3).map((h, i) => (
+          {(product.highlights ?? []).slice(0, 3).map((h, i) => (
             <span className="benefit-micro-tag" key={i}>
               {h}
             </span>

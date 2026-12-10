@@ -8,6 +8,9 @@ export const CONCERN_OPTIONS = [
   { value: "aging", label: "Aging & Fine Lines" },
   { value: "acne", label: "Acne & Texture" },
   { value: "hairfall", label: "Hair Fall & Scalp" },
+  { value: "dryness", label: "Dryness & Barrier" },
+  { value: "dandruff", label: "Dandruff & Scalp" },
+  { value: "frizz", label: "Frizz & Dry Hair" },
 ] as const;
 
 export const SKIN_TYPE_OPTIONS = [

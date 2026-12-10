@@ -25,33 +25,36 @@ export function Hero() {
         <div className="hero-content">
           <div className="hero-pill">
             <span className="hero-pill-icon"></span>
-            <span>Dermatologist-Formulated • Clinic-Grade Science</span>
+            <span>More Than Skincare, It&apos;s Bestie Care!</span>
           </div>
 
           <h1 className="hero-title">
-            Daily Protection,
-            <span className="highlight">Radiant You.</span>
+            Your Skin Deserves{' '}
+            <span className="highlight">a Best Friend.</span>
           </h1>
 
           <p className="hero-description">
-            Lightweight, clinic-grade skin and hair care formulated for Indian skin tones.
-            High-potency broad spectrum SPF 50+ PA++++, targeted active serums, and barrier repair
-            essentials — 100% free from parabens, sulfates, and white cast.
+            Your skin deserves a best friend who truly cares. Gentle, skin-conscious formulations
+            tailored to different skin types and concerns. Because every skin is unique, we help you
+            find the care that suits you best.
+            <strong style={{ display: 'block', marginTop: '10px', color: 'var(--text-primary)' }}>
+              Love your skin. Surprise your bestie. Gift the care they deserve!
+            </strong>
           </p>
 
           {/* Key Feature Badges Row */}
           <div className="hero-feature-tags">
             <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
               <Sun size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              SPF 50+ PA++++ (ISO 24444)
+              SPF 50+ PA++++ Aqua Gel
             </span>
             <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
               <Droplets size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              100% Zero White Cast
+              Ceramide Barrier Care
             </span>
             <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
               <Sparkles size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              Active Kojic &amp; 20% Vit C
+              2% Kojic Acid &amp; Vitamin C
             </span>
           </div>
 
@@ -95,8 +98,8 @@ export function Hero() {
                 <Award size={18} strokeWidth={2} />
               </span>
               <div className="trust-text">
-                <strong>In-Vivo ISO 24444</strong>
-                <span>Dermatologist certified</span>
+                <strong>SPF 50+ PA++++</strong>
+                <span>UVA &amp; UVB protection</span>
               </div>
             </div>
             <div className="trust-item">
@@ -144,7 +147,7 @@ export function Hero() {
               </div>
               <div className="hero-card-meta">
                 <div className="meta-title">Aqua Gel Sunscreen</div>
-                <div className="meta-sub">SPF 50+ PA++++ • Zero White Cast</div>
+                <div className="meta-sub">SPF 50+ PA++++ • Lightweight gel</div>
                 <div className="meta-price-row">
                   <span className="price-val">₹499</span>
                   <span className="price-mrp">₹599</span>
@@ -189,8 +192,8 @@ export function Hero() {
                 onClick={() => openPdp('kojic')}
                 style={{ cursor: 'pointer' }}
               >
-                <div className="meta-title">Kojic Acid Glow Serum</div>
-                <div className="meta-sub">Water-light glide • Rapid absorption</div>
+                <div className="meta-title">Kojic Acid Serum</div>
+                <div className="meta-sub">2% Kojic Acid • 1% Alpha Arbutin</div>
                 <div className="meta-price-row">
                   <span className="price-val">₹599</span>
                   <span className="price-mrp">₹749</span>
@@ -205,7 +208,7 @@ export function Hero() {
                 <BrandHeartIcon size={18} />
               </span>
               <span className="guarantee-text">
-                Bestie Cares Promise: 100% Non-Greasy &amp; Zero White Cast
+                Bestie Cares Promise: The right combination for your skin
               </span>
             </div>
           </div>

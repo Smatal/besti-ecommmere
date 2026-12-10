@@ -7,12 +7,12 @@ export function ScienceAuthoritySection() {
         <div className="authority-text-col">
           <div className="quote-symbol">“</div>
           <p className="authority-quote">
-            Healthy skin doesn&apos;t need 10 unnecessary steps. It needs{' '}
-            <strong>pure active ingredients at clinical percentages</strong>, delivered in formulas
-            that feel weightless on your skin every single day.
+            At BestieCares, we don&apos;t believe in <strong>one-size-fits-all skincare</strong>. We
+            recommend products based on your unique skin type, sensitivity and specific skin
+            concerns, helping you find the care that&apos;s right for your skin.
           </p>
           <div className="authority-bio">
-            <h4>The Bestie Cares Guarantee</h4>
+            <h4>More Than Skincare, It&apos;s Bestie Care!</h4>
             <p>Love • Care • Compassion • Trust</p>
           </div>
         </div>
@@ -21,29 +21,29 @@ export function ScienceAuthoritySection() {
           <div className="promise-item">
             <span className="check-icon">✓</span>
             <div>
-              <h5>Zero White Cast</h5>
-              <p>Invisible protection engineered for Indian skin tones.</p>
+              <h5>Matched to Your Skin Type</h5>
+              <p>Separate picks for dry or sensitive, oily and combination skin.</p>
             </div>
           </div>
           <div className="promise-item">
             <span className="check-icon">✓</span>
             <div>
-              <h5>Paraben &amp; Sulfate Free</h5>
-              <p>Non-toxic clean science without harmful additives.</p>
+              <h5>One Concern, One Right Combination</h5>
+              <p>Routines built for the concern you want to care for.</p>
             </div>
           </div>
           <div className="promise-item">
             <span className="check-icon">✓</span>
             <div>
-              <h5>Dermatologically Tested</h5>
-              <p>Rigorous clinical patch testing for zero irritation.</p>
+              <h5>Key Ingredients, Clearly Listed</h5>
+              <p>Every product names its actives and supporting ingredients.</p>
             </div>
           </div>
           <div className="promise-item">
             <span className="check-icon">✓</span>
             <div>
-              <h5>Cruelty Free &amp; Gentle</h5>
-              <p>Ethical development with compassionate care.</p>
+              <h5>Gentle, Skin-Conscious Care</h5>
+              <p>Introduce actives gradually and build the routine at your pace.</p>
             </div>
           </div>
         </div>

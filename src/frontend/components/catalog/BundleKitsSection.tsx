@@ -13,11 +13,11 @@ export function BundleKitsSection() {
     <section className="section-padding bundle-kits-section" id="bundles">
       <div className="container">
         <div className="section-header">
-          <span className="section-subhead">High-Value Clinical Regimens</span>
-          <h2 className="section-title">Curated Bundles &amp; Complete Routine Kits</h2>
+          <span className="section-subhead">One Bestie. One Skin Concern. One Right Combination.</span>
+          <h2 className="section-title">Skin Concern-Based Routine Kits</h2>
           <p className="section-description">
-            Clinically paired multi-step active routines formulated to work in harmony. Enjoy up to
-            36% OFF plus complimentary deluxe gifts.
+            Complete routines put together for one concern each, at a better price than buying the
+            products separately.
           </p>
         </div>
 
@@ -36,7 +36,7 @@ export function BundleKitsSection() {
                       <React.Fragment key={i}>
                         <img
                           src={img}
-                          alt="Routine Product"
+                          alt="Kit product"
                           className="bundle-thumb"
                           loading="lazy"
                         />
@@ -57,12 +57,14 @@ export function BundleKitsSection() {
                     ))}
                   </div>
 
-                  <div className="bundle-kit-freebie-tag" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Gift size={16} strokeWidth={2.2} color="var(--gold-primary)" />
-                    <span>
-                      Includes <strong>{bundle.freebie}</strong>
-                    </span>
-                  </div>
+                  {bundle.freebie && (
+                    <div className="bundle-kit-freebie-tag" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Gift size={16} strokeWidth={2.2} color="var(--gold-primary)" />
+                      <span>
+                        Includes <strong>{bundle.freebie}</strong>
+                      </span>
+                    </div>
+                  )}
 
                   <div className="bundle-kit-pricing">
                     <div className="bundle-price-col">

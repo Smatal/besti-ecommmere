@@ -67,7 +67,7 @@ export function Footer({ onSelectCategory }: FooterProps) {
                     handleCategoryClick('serum');
                   }}
                 >
-                  Brightening Vitamin C 20%
+                  Vitamin C Serum
                 </a>
               </li>
               <li>
@@ -89,7 +89,7 @@ export function Footer({ onSelectCategory }: FooterProps) {
                     handleCategoryClick('serum');
                   }}
                 >
-                  Kojic Acid Dark Spot Elixir
+                  Kojic Acid Serum
                 </a>
               </li>
               <li>
@@ -100,7 +100,7 @@ export function Footer({ onSelectCategory }: FooterProps) {
                     handleCategoryClick('cleansers');
                   }}
                 >
-                  Glutathione Radiance Cleanser
+                  Glutathione Face Wash
                 </a>
               </li>
             </ul>
