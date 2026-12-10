@@ -128,10 +128,21 @@ export function CouponsClient({
                         </span>
                       ) : null}
                     </td>
-                    <td style={{ fontSize: "0.8rem", maxWidth: "220px" }}>
-                      {c.appliesTo && c.appliesTo.length > 0
-                        ? c.appliesTo.map((id) => scopeNames.get(id) ?? `${id} (removed)`).join(", ")
-                        : "Whole order"}
+                    <td style={{ maxWidth: "260px" }}>
+                      {c.appliesTo && c.appliesTo.length > 0 ? (
+                        <div className="coupon-scope-pills">
+                          {c.appliesTo.map((id) => {
+                            const name = scopeNames.get(id);
+                            return (
+                              <span key={id} className={`coupon-scope-pill${name ? "" : " is-removed"}`} title={name ? undefined : "No longer in the catalog"}>
+                                {name ?? `${id} (removed)`}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="admin-badge admin-badge-slate">Whole order</span>
+                      )}
                     </td>
                     <td>{c.minOrderValue > 0 ? `₹${c.minOrderValue}` : "No minimum"}</td>
                     <td>

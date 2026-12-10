@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { adminCreateCoupon } from "@/backend/actions/admin/coupon.actions";
-import { X, Tag } from "lucide-react";
+import { X, Tag, ShoppingCart, Package, Search, Check } from "lucide-react";
 import type { CouponScopeOptions } from "./CouponsClient";
 
 interface CouponFormModalProps {
@@ -15,6 +15,7 @@ interface CouponFormModalProps {
 export function CouponFormModal({ isOpen, onClose, onSuccess, scopeOptions }: CouponFormModalProps) {
   const [scope, setScope] = useState<"order" | "items">("order");
   const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<"percent" | "flat">("percent");
   const [discountValue, setDiscountValue] = useState("");
@@ -36,6 +37,9 @@ export function CouponFormModal({ isOpen, onClose, onSuccess, scopeOptions }: Co
   }, [isOpen, isPending, onClose]);
 
   if (!isOpen) return null;
+
+  const toggle = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,59 +200,85 @@ export function CouponFormModal({ isOpen, onClose, onSuccess, scopeOptions }: Co
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, marginBottom: "6px" }}>
                 Applies To
               </label>
-              <select
-                className="admin-select"
-                style={{ width: "100%" }}
-                value={scope}
-                onChange={(e) => setScope(e.target.value as "order" | "items")}
-                disabled={isPending}
-              >
-                <option value="order">Whole order</option>
-                <option value="items">Only selected products / kits</option>
-              </select>
+              <div className="coupon-scope-toggle" role="radiogroup" aria-label="Applies to">
+                {([
+                  { value: "order", icon: <ShoppingCart size={16} />, title: "Whole order", hint: "Discount on the cart total" },
+                  { value: "items", icon: <Package size={16} />, title: "Selected items", hint: "Only chosen products or kits" },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={scope === opt.value}
+                    className={`coupon-scope-option${scope === opt.value ? " is-active" : ""}`}
+                    onClick={() => setScope(opt.value)}
+                    disabled={isPending}
+                  >
+                    <span className="coupon-scope-icon">{opt.icon}</span>
+                    <span>
+                      <span className="coupon-scope-title">{opt.title}</span>
+                      <span className="coupon-scope-hint">{opt.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
               {scope === "items" && (
-                <div
-                  style={{
-                    marginTop: "8px",
-                    maxHeight: "220px",
-                    overflowY: "auto",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "8px",
-                    padding: "8px 10px",
-                  }}
-                >
+                <div className="coupon-items-panel">
+                  <div className="coupon-items-toolbar">
+                    <div className="coupon-items-search">
+                      <Search size={14} />
+                      <input
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search products or kits"
+                        disabled={isPending}
+                      />
+                    </div>
+                    <span className="coupon-items-count">{selected.length} selected</span>
+                    {selected.length > 0 && (
+                      <button type="button" className="coupon-items-clear" onClick={() => setSelected([])} disabled={isPending}>
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
                   {[
                     { title: "Products", items: scopeOptions.products },
                     { title: "Kits", items: scopeOptions.kits },
-                  ].map((group) => (
-                    <div key={group.title} style={{ marginBottom: "6px" }}>
-                      <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", margin: "4px 0" }}>
-                        {group.title}
+                  ].map((group) => {
+                    const items = group.items.filter((o) => o.name.toLowerCase().includes(query.trim().toLowerCase()));
+                    if (items.length === 0) return null;
+                    return (
+                      <div key={group.title} className="coupon-items-group">
+                        <div className="coupon-items-group-title">{group.title}</div>
+                        <div className="coupon-items-grid">
+                          {items.map((o) => {
+                            const on = selected.includes(o.id);
+                            return (
+                              <button
+                                key={o.id}
+                                type="button"
+                                aria-pressed={on}
+                                className={`coupon-item-pill${on ? " is-selected" : ""}`}
+                                onClick={() => toggle(o.id)}
+                                disabled={isPending}
+                              >
+                                <span className="coupon-item-check">{on && <Check size={12} strokeWidth={3} />}</span>
+                                {o.name}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                      {group.items.map((o) => (
-                        <label
-                          key={o.id}
-                          style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", padding: "3px 0", cursor: "pointer" }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(o.id)}
-                            onChange={(e) =>
-                              setSelected((prev) =>
-                                e.target.checked ? [...prev, o.id] : prev.filter((id) => id !== o.id)
-                              )
-                            }
-                            disabled={isPending}
-                          />
-                          {o.name}
-                        </label>
-                      ))}
-                    </div>
-                  ))}
-                  <p style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "4px" }}>
+                    );
+                  })}
+
+                  <p className="coupon-items-note">
                     The discount is worked out only on these items, and the offer is shown on them in the store.
                   </p>
                 </div>

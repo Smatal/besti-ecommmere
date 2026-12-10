@@ -2559,6 +2559,7 @@ input, select {
 .pdp-buybox-column {
   display: flex;
   flex-direction: column;
+  min-width: 0; /* let the grid column shrink on small screens instead of overflowing */
 }
 
 .pdp-category-tag {
@@ -3173,4 +3174,141 @@ input, select {
   .bundle-kit-pricing .btn {
     width: 100%;
   }
+}
+
+/* ── Product / kit coupon offers ─────────────────────────── */
+.offer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.offer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--gold-subtle);
+  border: 1px dashed var(--gold-primary);
+  color: var(--gold-dark);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.offer-chip strong {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.offer-chip-sep {
+  opacity: 0.6;
+}
+
+.offer-chip-code {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+}
+
+.offer-tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+
+.offer-ticket {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #fffaf0 0%, #fdf3dc 100%);
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  overflow: hidden;
+}
+
+/* Ticket notches on the dividing line. */
+.offer-ticket::before,
+.offer-ticket::after {
+  content: '';
+  position: absolute;
+  left: 112px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  transform: translateX(-50%);
+}
+
+.offer-ticket::before { top: -8px; }
+.offer-ticket::after { bottom: -8px; }
+
+.offer-ticket-value {
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 10px;
+  background: var(--gold-gradient);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.offer-ticket-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-left: 2px dashed rgba(197, 155, 39, 0.45);
+}
+
+.offer-ticket-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.offer-ticket-text strong {
+  color: var(--text-primary);
+  letter-spacing: 0.06em;
+}
+
+.offer-ticket-copy {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-primary);
+  background: #fff;
+  color: var(--gold-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.offer-ticket-copy:hover {
+  background: var(--gold-primary);
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .offer-ticket::before,
+  .offer-ticket::after { left: 92px; }
+  .offer-ticket-value { flex-basis: 92px; font-size: 0.85rem; }
+  .offer-ticket-body { flex-direction: column; align-items: flex-start; gap: 8px; padding-left: 14px; }
 }
