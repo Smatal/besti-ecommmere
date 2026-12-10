@@ -2,7 +2,7 @@
 
 import { ZodError } from "zod";
 import { checkoutRequestSchema, CheckoutRequestInput } from "@/shared/schemas/checkout.schema";
-import { OrderService } from "@/backend/services/order.service";
+import { OrderService, CheckoutError } from "@/backend/services/order.service";
 import { apiSuccess, apiError } from "@/shared/types/api.types";
 
 export async function processCheckoutAction(rawInput: CheckoutRequestInput) {
@@ -17,8 +17,11 @@ export async function processCheckoutAction(rawInput: CheckoutRequestInput) {
         "VALIDATION_ERROR"
       );
     }
-    const message = error instanceof Error ? error.message : "Failed to process order";
-    return apiError(message);
+    if (error instanceof CheckoutError) {
+      return apiError(error.message);
+    }
+    console.error("[processCheckoutAction] Unexpected error:", error);
+    return apiError("We could not place your order right now. Please try again.");
   }
 }
 
@@ -30,8 +33,8 @@ export async function trackOrderAction(orderId: string, phoneVerification: strin
     if (!cleanId) {
       return apiError("Order ID is required");
     }
-    if (cleanPhone.length < 4) {
-      return apiError("Please enter your registered mobile number (or last 4 digits)");
+    if (cleanPhone.length < 10) {
+      return apiError("Please enter the full 10-digit mobile number used at checkout");
     }
 
     const order = await OrderService.getOrderDetails(cleanId, cleanPhone);
@@ -43,7 +46,7 @@ export async function trackOrderAction(orderId: string, phoneVerification: strin
     }
     return apiSuccess(order);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to track order";
-    return apiError(message);
+    console.error("[trackOrderAction] Unexpected error:", error);
+    return apiError("Failed to track order. Please try again.");
   }
 }

@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { ImportService } from "@/backend/services/import.service";
-import { getCurrentAdmin } from "@/backend/lib/admin-auth";
+import { getCurrentAdmin, STORE_MANAGER_ROLES } from "@/backend/lib/admin-auth";
 
 export async function GET() {
   try {
     const admin = await getCurrentAdmin();
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!(STORE_MANAGER_ROLES as readonly string[]).includes(admin.role)) {
+      return NextResponse.json({ error: "Forbidden: your admin role cannot import products" }, { status: 403 });
     }
     const buffer = await ImportService.generateTemplateBuffer();
 

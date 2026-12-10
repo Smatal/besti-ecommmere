@@ -1,11 +1,11 @@
 "use server";
 
 import { prisma } from "@/backend/db/client";
-import { requireAdminSession } from "@/backend/lib/admin-auth";
+import { requireAdminRole } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetCoupons() {
-  await requireAdminSession();
+  await requireAdminRole();
   try {
     return await prisma.coupon.findMany({
       orderBy: { createdAt: "desc" },
@@ -30,13 +30,23 @@ export async function adminCreateCoupon(data: {
   maxUses?: number | null;
   expiresAt?: string | null;
 }) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
     const code = data.code.trim().toUpperCase();
     if (!code) return { success: false, error: "Coupon code is required" };
 
     if (!data.discountPercent && !data.flatDiscount) {
       return { success: false, error: "Must specify discount percentage or flat discount" };
+    }
+    if (data.discountPercent && (Number(data.discountPercent) <= 0 || Number(data.discountPercent) > 100)) {
+      return { success: false, error: "Discount percentage must be between 1 and 100" };
+    }
+    if (data.flatDiscount && Number(data.flatDiscount) <= 0) {
+      return { success: false, error: "Flat discount must be greater than 0" };
+    }
+    const existing = await prisma.coupon.findUnique({ where: { code } });
+    if (existing) {
+      return { success: false, error: `A coupon with code ${code} already exists` };
     }
 
     const created = await prisma.coupon.create({
@@ -54,6 +64,7 @@ export async function adminCreateCoupon(data: {
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "COUPON_CREATED",
         entityType: "Coupon",
         entityId: created.id,
@@ -71,7 +82,7 @@ export async function adminCreateCoupon(data: {
 }
 
 export async function adminToggleCoupon(couponId: string, isActive: boolean) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
     const updated = await prisma.coupon.update({
       where: { id: couponId },
@@ -80,6 +91,7 @@ export async function adminToggleCoupon(couponId: string, isActive: boolean) {
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "COUPON_TOGGLED",
         entityType: "Coupon",
         entityId: couponId,
@@ -96,14 +108,23 @@ export async function adminToggleCoupon(couponId: string, isActive: boolean) {
 }
 
 export async function adminDeleteCoupon(couponId: string) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
+    const redemptions = await prisma.couponRedemption.count({ where: { couponId } });
+    if (redemptions > 0) {
+      return {
+        success: false,
+        error: `This coupon has been used on ${redemptions} order(s), so it can't be deleted without losing that order history. Pause it instead.`,
+      };
+    }
+
     const deleted = await prisma.coupon.delete({
       where: { id: couponId },
     });
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "COUPON_DELETED",
         entityType: "Coupon",
         entityId: couponId,

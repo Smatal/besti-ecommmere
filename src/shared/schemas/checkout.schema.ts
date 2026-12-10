@@ -22,8 +22,15 @@ export const shippingAddressSchema = z.object({
     .regex(/^\d{6}$/, "Postal code must be a 6-digit Indian PIN code"),
 });
 
+export const checkoutBundleSchema = z.object({
+  bundleId: z.string().min(1, "Bundle ID is required"),
+  quantity: z.number().int().positive("Quantity must be at least 1").max(99),
+});
+
 export const checkoutRequestSchema = z.object({
   items: z.array(checkoutItemSchema).default([]),
+  bundles: z.array(checkoutBundleSchema).default([]),
+  /** @deprecated single bundle, quantity 1. Use `bundles`. */
   bundleId: z.string().optional(),
   couponCode: z.string().trim().toUpperCase().optional(),
   paymentMethod: z.enum(["UPI", "CARD", "COD"]).default("UPI"),
@@ -31,6 +38,7 @@ export const checkoutRequestSchema = z.object({
 });
 
 export type CheckoutRequestInput = z.infer<typeof checkoutRequestSchema>;
+export type CheckoutBundleInput = z.infer<typeof checkoutBundleSchema>;
 export type CheckoutItemInput = z.infer<typeof checkoutItemSchema>;
 export type ShippingAddressInput = z.infer<typeof shippingAddressSchema>;
 

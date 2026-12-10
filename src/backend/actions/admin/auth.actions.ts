@@ -10,6 +10,23 @@ import {
   verifyPassword,
 } from "@/backend/lib/admin-auth";
 
+const MAX_FAILED_LOGINS = 5;
+const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
+
+async function recordFailedLogin(email: string, adminUserId: string | null, reason: string) {
+  await prisma.auditLog
+    .create({
+      data: {
+        action: "ADMIN_LOGIN_FAILED",
+        entityType: "AdminUser",
+        entityId: email,
+        adminUserId,
+        summary: `Failed admin sign-in for ${email} (${reason})`,
+      },
+    })
+    .catch((e) => console.error("[adminLoginAction] Could not record failed login:", e));
+}
+
 export async function adminLoginAction(input: {
   email: string;
   password: string;
@@ -23,11 +40,26 @@ export async function adminLoginAction(input: {
   }
 
   try {
+    const recentFailures = await prisma.auditLog.count({
+      where: {
+        action: "ADMIN_LOGIN_FAILED",
+        entityId: email,
+        createdAt: { gte: new Date(Date.now() - LOGIN_LOCK_WINDOW_MS) },
+      },
+    });
+    if (recentFailures >= MAX_FAILED_LOGINS) {
+      return {
+        success: false,
+        error: "Too many failed sign-in attempts. Please wait 15 minutes and try again.",
+      };
+    }
+
     const user = await prisma.adminUser.findUnique({
       where: { email },
     });
 
     if (!user || !user.isActive) {
+      await recordFailedLogin(email, null, user ? "inactive account" : "unknown email");
       return { success: false, error: "Invalid email or password." };
     }
 
@@ -39,6 +71,7 @@ export async function adminLoginAction(input: {
     }
 
     if (!verifyPassword(password, user.password)) {
+      await recordFailedLogin(email, user.id, "wrong password");
       return { success: false, error: "Invalid email or password." };
     }
 

@@ -1,10 +1,10 @@
 "use server";
 
 import { prisma } from "@/backend/db/client";
-import { requireAdminSession } from "@/backend/lib/admin-auth";
+import { requireAdminRole } from "@/backend/lib/admin-auth";
 
 export async function adminGetAuditLogs(limit = 100) {
-  await requireAdminSession();
+  await requireAdminRole();
   try {
     return await prisma.auditLog.findMany({
       take: limit,

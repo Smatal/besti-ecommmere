@@ -70,10 +70,8 @@ export class StoreSettingsService {
           minOrderValue: c.minOrderValue,
         }));
     } catch {
-      return [
-        { code: "BESTIE10", label: "BESTIE10 (10% OFF)", minOrderValue: 499 },
-        { code: "GLOW20", label: "GLOW20 (20% OFF)", minOrderValue: 999 },
-      ];
+      // Without the database no coupon can be redeemed, so advertise none.
+      return [];
     }
   }
 }

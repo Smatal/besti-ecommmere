@@ -1,3 +1,4 @@
+import { CatalogAdminService } from "@/backend/services/catalog-admin.service";
 import ExcelJS from "exceljs";
 import { client, writeClient } from "@/backend/sanity/lib/client";
 import { prisma } from "@/backend/db/client";
@@ -92,6 +93,13 @@ export class ImportService {
    */
   static async processPreview(rows: ExcelProductRow[]): Promise<ImportPreviewResult> {
     const existingSanity = await client.fetch<any[]>(`*[_type == "product"]{id, "sku": id}`);
+    const categories = await client.fetch<{ _id: string; id?: string; name?: string; slug?: string }[]>(
+      `*[_type == "category"]{ _id, id, name, "slug": slug.current }`
+    );
+    const knownCategory = (value: string) => {
+      const needle = value.trim().toLowerCase();
+      return categories.some((c) => [c.name, c.id, c.slug].some((v) => (v || "").toLowerCase() === needle));
+    };
     const existingSkus = new Set(existingSanity.map((p) => (p.sku || p.id).toLowerCase()));
     const seenInSheet = new Set<string>();
 
@@ -132,6 +140,18 @@ export class ImportService {
         return;
       }
 
+      if (!row.category || !knownCategory(row.category)) {
+        result.willFail++;
+        result.failures.push({
+          row: rowNumber,
+          sku,
+          reason: row.category
+            ? `Category "${row.category}" does not exist. Create it under Categories first.`
+            : "Category is required",
+        });
+        return;
+      }
+
       if (existingSkus.has(sku)) {
         result.willUpdate++;
       } else {
@@ -155,7 +175,10 @@ export class ImportService {
       try {
         const canonicalId = row.sku.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
         const slug = canonicalId;
-        const categoryKey = (row.category || "serums").toLowerCase().replace(/[^a-z0-9]/g, "-");
+        const category = await CatalogAdminService.findCategory(row.category || "");
+        if (!category) {
+          throw new Error(`Category "${row.category}" does not exist. Create it under Categories first.`);
+        }
 
         // 1. Sanity CMS upsert
         const doc = {
@@ -163,10 +186,10 @@ export class ImportService {
           id: canonicalId,
           name: row.name.trim(),
           slug: { _type: "slug", current: slug },
-          categoryName: row.category || "Skincare",
+          categoryName: category.name,
           category: {
             _type: "reference",
-            _ref: categoryKey,
+            _ref: category._id,
           },
           singlePrice: Math.round(Number(row.price)),
           singleMrp: Math.round(Number(row.mrp || row.price * 1.25)),
@@ -176,8 +199,9 @@ export class ImportService {
           badge: row.badge || undefined,
           subtitle: row.subtitle || undefined,
           description: row.description || undefined,
+          // The product schema stores actives as one line of text.
           actives: row.actives
-            ? row.actives.split(",").map((s) => s.trim()).filter(Boolean)
+            ? row.actives.split(",").map((s) => s.trim()).filter(Boolean).join(", ")
             : undefined,
         };
 

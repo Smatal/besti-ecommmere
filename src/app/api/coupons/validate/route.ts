@@ -1,47 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SanityCatalogService } from "@/backend/services/sanity.service";
 import { CouponService } from "@/backend/services/coupon.service";
-import { BUNDLE_KITS } from "@/shared/data/products";
+import { OrderService, CheckoutError } from "@/backend/services/order.service";
+import { checkoutBundleSchema, checkoutItemSchema } from "@/shared/schemas/checkout.schema";
 import { apiSuccess, apiError } from "@/shared/types/api.types";
-import { z } from "zod";
+import { z, ZodError } from "zod";
 
 const couponValidateSchema = z.object({
   code: z.string().min(1, "Coupon code is required"),
-  items: z
-    .array(
-      z.object({
-        productId: z.string(),
-        packType: z.enum(["single", "duo"]).default("single"),
-        quantity: z.number().int().positive(),
-      })
-    )
-    .default([]),
+  items: z.array(checkoutItemSchema).default([]),
+  bundles: z.array(checkoutBundleSchema).default([]),
+  /** @deprecated single bundle, quantity 1. Use `bundles`. */
   bundleId: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
+  let body: unknown;
   try {
-    const body = await req.json();
-    const { code, items, bundleId } = couponValidateSchema.parse(body);
+    body = await req.json();
+  } catch {
+    return NextResponse.json(apiError("Request body must be valid JSON", "INVALID_JSON"), {
+      status: 400,
+    });
+  }
 
-    let subtotal = 0;
-    for (const item of items) {
-      const product = await SanityCatalogService.getProductById(item.productId);
-      if (product) {
-        const price = item.packType === "duo" ? product.duoPrice : product.singlePrice;
-        subtotal += price * item.quantity;
-      }
-    }
+  try {
+    const { code, items, bundles, bundleId } = couponValidateSchema.parse(body);
 
-    if (bundleId) {
-      const bundles = await SanityCatalogService.getBundles();
-      const bundle =
-        bundles.find((b) => b.id === bundleId) || BUNDLE_KITS.find((b) => b.id === bundleId);
-      if (bundle) {
-        subtotal += bundle.price;
-      }
-    }
-
+    // Same pricing as checkout, so the discount shown always matches the charge.
+    const { subtotal } = await OrderService.priceCart({ items, bundles, bundleId });
     const result = await CouponService.validateAndCalculateDiscount(code, subtotal);
 
     if (!result.valid) {
@@ -50,7 +36,16 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(apiSuccess(result), { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal Server Error";
-    return NextResponse.json(apiError(message, "ERROR"), { status: 500 });
+    if (error instanceof ZodError) {
+      return NextResponse.json(
+        apiError(error.issues.map((i) => i.message).join(", "), "VALIDATION_ERROR"),
+        { status: 400 }
+      );
+    }
+    if (error instanceof CheckoutError) {
+      return NextResponse.json(apiError(error.message, "INVALID_CART"), { status: 400 });
+    }
+    console.error("[POST /api/coupons/validate] Unexpected error:", error);
+    return NextResponse.json(apiError("Internal Server Error", "ERROR"), { status: 500 });
   }
 }

@@ -58,7 +58,7 @@ export async function adminGetInventory(): Promise<AdminInventoryItem[]> {
 }
 
 export async function adminAdjustStock(productId: string, delta: number, reason?: string) {
-  await requireAdminSession();
+  const admin = await requireAdminSession();
   try {
     const existing = await prisma.inventory.findUnique({
       where: { productId },
@@ -77,6 +77,7 @@ export async function adminAdjustStock(productId: string, delta: number, reason?
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "STOCK_ADJUSTED",
         entityType: "Inventory",
         entityId: productId,
@@ -96,7 +97,7 @@ export async function adminAdjustStock(productId: string, delta: number, reason?
 }
 
 export async function adminUpdateStockThreshold(productId: string, threshold: number) {
-  await requireAdminSession();
+  const admin = await requireAdminSession();
   try {
     const updated = await prisma.inventory.update({
       where: { productId },
@@ -105,6 +106,7 @@ export async function adminUpdateStockThreshold(productId: string, threshold: nu
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "STOCK_THRESHOLD_UPDATED",
         entityType: "Inventory",
         entityId: productId,

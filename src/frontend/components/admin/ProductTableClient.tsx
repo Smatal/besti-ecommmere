@@ -18,7 +18,13 @@ import {
   X,
 } from "lucide-react";
 
-export function ProductTableClient({ products }: { products: AdminProductView[] }) {
+export function ProductTableClient({
+  products,
+  categoryOptions = [],
+}: {
+  products: AdminProductView[];
+  categoryOptions?: { id: string; name: string }[];
+}) {
   const [productList, setProductList] = useState(products);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -41,10 +47,8 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isBulkCategoryOpen, isPending]);
 
-  // Extract unique category names
-  const categories = useMemo(() => {
-    return Array.from(new Set(productList.map((p) => p.categoryName || p.category))).filter(Boolean);
-  }, [productList]);
+  // Every category, including ones no product uses yet
+  const categories = useMemo(() => categoryOptions.map((c) => c.name), [categoryOptions]);
 
   // Filtered & Sorted
   const filteredProducts = useMemo(() => {
@@ -61,8 +65,9 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
     }
 
     if (selectedCategory !== "all") {
+      const selectedId = categoryOptions.find((c) => c.name === selectedCategory)?.id;
       result = result.filter(
-        (p) => p.categoryName === selectedCategory || p.category === selectedCategory
+        (p) => (selectedId && p.category === selectedId) || p.categoryName === selectedCategory
       );
     }
 
@@ -84,7 +89,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
     });
 
     return result;
-  }, [productList, search, selectedCategory, sortBy]);
+  }, [productList, search, selectedCategory, sortBy, categoryOptions]);
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -101,7 +106,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
   };
 
   const handleDelete = (docId: string, id: string) => {
-    if (!confirm(`Are you sure you want to delete ${id}? This deletes from Sanity and Neon DB.`)) return;
+    if (!confirm(`Are you sure you want to delete ${id}? This removes it from the store and deletes its stock record.`)) return;
 
     startTransition(async () => {
       const res = await adminDeleteProduct(docId, id);
@@ -115,7 +120,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
   };
 
   const handleBulkDelete = () => {
-    if (!confirm(`Permanently delete ${selectedIds.length} products from Sanity CMS?`)) return;
+    if (!confirm(`Permanently delete ${selectedIds.length} products from the store?`)) return;
 
     startTransition(async () => {
       const res = await adminBulkDeleteProducts(selectedIds);
@@ -138,7 +143,12 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
         setProductList((prev) =>
           prev.map((p) =>
             selectedIds.includes(p._id)
-              ? { ...p, categoryName: newBulkCategory.trim() }
+              ? {
+                  ...p,
+                  categoryName: newBulkCategory.trim(),
+                  category:
+                    categoryOptions.find((c) => c.name === newBulkCategory.trim())?.id ?? p.category,
+                }
               : p
           )
         );
@@ -158,7 +168,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
         <div>
           <h1 className="admin-page-title">Catalog Formulations</h1>
           <p className="admin-page-subtitle">
-            Synchronized directly with Sanity CMS dataset "production" and Neon DB.
+            Add, edit and remove products. Changes go live on the storefront when saved.
           </p>
         </div>
 
@@ -167,9 +177,9 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
             <Upload size={16} />
             <span>Bulk Import (Excel)</span>
           </Link>
-          <Link href="/admin/studio" className="admin-btn admin-btn-primary">
+          <Link href="/admin/products/new" className="admin-btn admin-btn-primary">
             <Plus size={16} />
-            <span>New Sanity Product</span>
+            <span>Add Product</span>
           </Link>
         </div>
       </div>
@@ -342,14 +352,21 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
                         </td>
                         <td style={{ textAlign: "right" }}>
                           <div style={{ display: "inline-flex", gap: "4px" }}>
+                            <Link
+                              href={`/admin/products/${encodeURIComponent(p._id)}/edit`}
+                              className="admin-btn admin-btn-outline admin-btn-sm"
+                              title="Edit all product details"
+                            >
+                              <Edit2 size={12} />
+                              <span>Edit</span>
+                            </Link>
                             <button
                               type="button"
                               className="admin-btn admin-btn-outline admin-btn-sm"
                               onClick={() => setEditingProduct(p)}
-                              title="Quick Edit"
+                              title="Quick edit price, name and badge"
                             >
-                              <Edit2 size={12} />
-                              <span>Edit</span>
+                              <span>Quick</span>
                             </button>
                             <button
                               type="button"
@@ -473,14 +490,13 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
                       marginTop: "10px",
                     }}
                   >
-                    <button
-                      type="button"
+                    <Link
+                      href={`/admin/products/${encodeURIComponent(p._id)}/edit`}
                       className="admin-btn admin-btn-outline admin-btn-sm"
-                      onClick={() => setEditingProduct(p)}
                     >
                       <Edit2 size={12} />
-                      <span>Quick Edit</span>
-                    </button>
+                      <span>Edit</span>
+                    </Link>
                     <button
                       type="button"
                       className="admin-btn admin-btn-danger admin-btn-sm"
@@ -544,7 +560,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
             <form onSubmit={handleBulkCategorySubmit}>
               <div className="admin-modal-body">
                 <p style={{ fontSize: "0.85rem", color: "#64748b" }}>
-                  Assigning a new category to {selectedIds.length} selected products in Sanity CMS.
+                  Assigning a new category to {selectedIds.length} selected products.
                 </p>
                 <div>
                   <label
@@ -557,15 +573,21 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
                   >
                     Category Name
                   </label>
-                  <input
-                    type="text"
-                    className="admin-input"
-                    placeholder="e.g. Cleansers & Face Washes"
+                  <select
+                    className="admin-select"
+                    style={{ width: "100%" }}
                     value={newBulkCategory}
                     onChange={(e) => setNewBulkCategory(e.target.value)}
                     required
                     disabled={isPending}
-                  />
+                  >
+                    <option value="">Choose a category…</option>
+                    {categoryOptions.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div className="admin-modal-footer">
@@ -582,7 +604,7 @@ export function ProductTableClient({ products }: { products: AdminProductView[] 
                   className="admin-btn admin-btn-primary"
                   disabled={isPending || !newBulkCategory.trim()}
                 >
-                  {isPending ? "Updating Sanity..." : "Apply Category"}
+                  {isPending ? "Updating..." : "Apply Category"}
                 </button>
               </div>
             </form>

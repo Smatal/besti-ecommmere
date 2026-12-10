@@ -91,7 +91,7 @@ export default function TrackOrderPage() {
               <div style={{ display: 'flex', gap: '10px' }}>
                 <input
                   type="tel"
-                  placeholder="Registered Mobile Number (or last 4 digits)"
+                  placeholder="Mobile Number used at checkout (10 digits)"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   style={{

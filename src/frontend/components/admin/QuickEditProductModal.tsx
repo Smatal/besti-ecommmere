@@ -210,7 +210,7 @@ export function QuickEditProductModal({
               Cancel
             </button>
             <button type="submit" className="admin-btn admin-btn-primary" disabled={isPending}>
-              {isPending ? "Syncing Sanity..." : "Save to Sanity"}
+              {isPending ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

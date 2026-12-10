@@ -2,7 +2,7 @@
 
 import { prisma } from "@/backend/db/client";
 import { ReviewStatus } from "@prisma/client";
-import { requireAdminSession } from "@/backend/lib/admin-auth";
+import { requireAdminRole, requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetReviews() {
@@ -18,7 +18,7 @@ export async function adminGetReviews() {
 }
 
 export async function adminModerateReview(reviewId: string, status: ReviewStatus) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
     const updated = await prisma.review.update({
       where: { id: reviewId },
@@ -27,6 +27,7 @@ export async function adminModerateReview(reviewId: string, status: ReviewStatus
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "REVIEW_MODERATED",
         entityType: "Review",
         entityId: reviewId,

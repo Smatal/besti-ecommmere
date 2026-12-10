@@ -43,6 +43,12 @@ export class SanityCatalogService {
       try {
         const product = await client.fetch<Product | null>(PRODUCT_BY_ID_QUERY, { id });
         if (product) return product;
+
+        // Sanity answered but has no such product. Only fall back to the static
+        // catalog when Sanity holds no products at all (the same rule getProducts
+        // uses); otherwise a product deleted in Sanity must not stay orderable.
+        const productCount = await client.fetch<number>(`count(*[_type == "product"])`);
+        if (productCount > 0) return null;
       } catch (error) {
         console.warn(`[SanityCatalogService] Fallback to static for product ${id}:`, error);
       }

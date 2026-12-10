@@ -2,6 +2,12 @@ import Razorpay from "razorpay";
 import crypto from "crypto";
 import { env } from "@/backend/env";
 
+function safeEqualHex(expectedHex: string, actual: string): boolean {
+  const expected = Buffer.from(expectedHex, "utf8");
+  const received = Buffer.from(actual || "", "utf8");
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+}
+
 export class PaymentService {
   static isConfigured(): boolean {
     const keyId = env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
@@ -60,7 +66,7 @@ export class PaymentService {
 
     const body = `${params.razorpayOrderId}|${params.razorpayPaymentId}`;
     const expected = crypto.createHmac("sha256", secret).update(body).digest("hex");
-    return expected === params.razorpaySignature;
+    return safeEqualHex(expected, params.razorpaySignature);
   }
 
   static verifyWebhookSignature(payload: string, signature: string): boolean {
@@ -70,6 +76,6 @@ export class PaymentService {
     }
 
     const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-    return expected === signature;
+    return safeEqualHex(expected, signature);
   }
 }

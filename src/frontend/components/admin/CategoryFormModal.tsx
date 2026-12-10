@@ -1,19 +1,28 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
-import { adminCreateCategory } from "@/backend/actions/admin/category.actions";
-import { X, FolderPlus } from "lucide-react";
+import { adminCreateCategory, adminUpdateCategory } from "@/backend/actions/admin/category.actions";
+import { X, FolderPlus, Pencil } from "lucide-react";
 
 interface CategoryFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /** When given, the modal edits this category instead of creating one. */
+  category?: { _id: string; name: string; description?: string } | null;
 }
 
-export function CategoryFormModal({ isOpen, onClose, onSuccess }: CategoryFormModalProps) {
+export function CategoryFormModal({ isOpen, onClose, onSuccess, category }: CategoryFormModalProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [isPending, startTransition] = useTransition();
+  const isEdit = Boolean(category);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(category?.name ?? "");
+    setDescription(category?.description ?? "");
+  }, [isOpen, category]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -31,12 +40,14 @@ export function CategoryFormModal({ isOpen, onClose, onSuccess }: CategoryFormMo
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      const res = await adminCreateCategory(name, description);
+      const res = category
+        ? await adminUpdateCategory(category._id, name, description)
+        : await adminCreateCategory(name, description);
       if (res.success) {
         onSuccess?.();
         onClose();
       } else {
-        alert(res.error || "Failed to create category");
+        alert(res.error || (category ? "Failed to update category" : "Failed to create category"));
       }
     });
   };
@@ -53,8 +64,8 @@ export function CategoryFormModal({ isOpen, onClose, onSuccess }: CategoryFormMo
       <div className="admin-modal-content">
         <div className="admin-modal-header">
           <div className="admin-modal-title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <FolderPlus size={18} color="#0f766e" />
-            <span>Add New Clinical Category</span>
+            {isEdit ? <Pencil size={18} color="#0f766e" /> : <FolderPlus size={18} color="#0f766e" />}
+            <span>{isEdit ? "Edit Category" : "Add New Category"}</span>
           </div>
           <button type="button" onClick={onClose} style={{ cursor: "pointer", color: "#64748b" }}>
             <X size={18} />
@@ -103,7 +114,7 @@ export function CategoryFormModal({ isOpen, onClose, onSuccess }: CategoryFormMo
               Cancel
             </button>
             <button type="submit" className="admin-btn admin-btn-primary" disabled={isPending}>
-              {isPending ? "Creating..." : "Save to Sanity"}
+              {isPending ? "Saving..." : "Save Category"}
             </button>
           </div>
         </form>

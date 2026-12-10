@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkoutRequestSchema } from "@/shared/schemas/checkout.schema";
-import { OrderService } from "@/backend/services/order.service";
+import { OrderService, CheckoutError } from "@/backend/services/order.service";
 import { apiSuccess, apiError } from "@/shared/types/api.types";
 import { ZodError } from "zod";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(apiError("Request body must be valid JSON", "INVALID_JSON"), {
+        status: 400,
+      });
+    }
     const validatedInput = checkoutRequestSchema.parse(body);
 
     const result = await OrderService.processCheckout(validatedInput);
@@ -23,8 +30,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const message = error instanceof Error ? error.message : "Internal Server Error";
-    return NextResponse.json(apiError(message, "INTERNAL_ERROR"), { status: 500 });
+    if (error instanceof CheckoutError) {
+      return NextResponse.json(apiError(error.message, "CHECKOUT_ERROR"), { status: 422 });
+    }
+    console.error("[POST /api/checkout] Unexpected error:", error);
+    return NextResponse.json(apiError("Internal Server Error", "INTERNAL_ERROR"), { status: 500 });
   }
 }
 

@@ -14,9 +14,9 @@ export async function GET(
     if (!id) {
       return NextResponse.json(apiError("Order ID is required", "MISSING_ID"), { status: 400 });
     }
-    if (digits.length < 4) {
+    if (digits.length < 10) {
       return NextResponse.json(
-        apiError("Phone verification (?phone=...) is required (min 4 digits)", "VERIFICATION_REQUIRED"),
+        apiError("Phone verification (?phone=...) is required: the full 10-digit mobile number", "VERIFICATION_REQUIRED"),
         { status: 400 }
       );
     }
@@ -28,7 +28,7 @@ export async function GET(
 
     return NextResponse.json(apiSuccess(order), { status: 200 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Internal Server Error";
-    return NextResponse.json(apiError(message, "INTERNAL_ERROR"), { status: 500 });
+    console.error("[GET /api/orders/[id]] Unexpected error:", error);
+    return NextResponse.json(apiError("Internal Server Error", "INTERNAL_ERROR"), { status: 500 });
   }
 }

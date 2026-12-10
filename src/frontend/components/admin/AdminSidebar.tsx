@@ -17,7 +17,6 @@ import {
   ScrollText,
   BarChart3,
   ExternalLink,
-  Sparkles,
 } from "lucide-react";
 
 interface NavItem {
@@ -25,6 +24,8 @@ interface NavItem {
   href: string;
   icon: React.ReactNode;
   external?: boolean;
+  /** Only SUPER_ADMIN and ADMIN can use this page. */
+  managerOnly?: boolean;
 }
 
 interface NavGroup {
@@ -44,9 +45,9 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Catalog & Stock",
     items: [
       { label: "Products", href: "/admin/products", icon: <Package size={18} /> },
-      { label: "Excel Bulk Import", href: "/admin/products/import", icon: <Upload size={18} /> },
+      { label: "Excel Bulk Import", href: "/admin/products/import", icon: <Upload size={18} /> , managerOnly: true },
       { label: "Inventory Levels", href: "/admin/inventory", icon: <Layers size={18} /> },
-      { label: "Categories", href: "/admin/categories", icon: <FolderTree size={18} /> },
+      { label: "Categories", href: "/admin/categories", icon: <FolderTree size={18} /> , managerOnly: true },
     ],
   },
   {
@@ -60,22 +61,21 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Customers & Care",
     items: [
       { label: "Customer Directory", href: "/admin/customers", icon: <Users size={18} /> },
-      { label: "Reviews Moderation", href: "/admin/reviews", icon: <Star size={18} /> },
+      { label: "Reviews Moderation", href: "/admin/reviews", icon: <Star size={18} /> , managerOnly: true },
     ],
   },
   {
     title: "Growth & Studio",
     items: [
-      { label: "Coupons & Marketing", href: "/admin/marketing", icon: <Tag size={18} /> },
-      { label: "Sanity Studio", href: "/admin/studio", icon: <Sparkles size={18} /> },
+      { label: "Coupons & Marketing", href: "/admin/marketing", icon: <Tag size={18} /> , managerOnly: true },
     ],
   },
   {
     title: "System & Config",
     items: [
       { label: "Reports & Analytics", href: "/admin/reports", icon: <BarChart3 size={18} /> },
-      { label: "Store Settings", href: "/admin/settings", icon: <Settings size={18} /> },
-      { label: "Audit Logs", href: "/admin/audit-logs", icon: <ScrollText size={18} /> },
+      { label: "Store Settings", href: "/admin/settings", icon: <Settings size={18} /> , managerOnly: true },
+      { label: "Audit Logs", href: "/admin/audit-logs", icon: <ScrollText size={18} /> , managerOnly: true },
     ],
   },
 ];
@@ -83,10 +83,17 @@ const NAV_GROUPS: NavGroup[] = [
 export function AdminSidebar({
   isOpen,
   onClose,
+  role,
 }: {
   isOpen?: boolean;
   onClose?: () => void;
+  role?: string;
 }) {
+  const isManager = role === "SUPER_ADMIN" || role === "ADMIN";
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isManager || !item.managerOnly),
+  })).filter((group) => group.items.length > 0);
   const pathname = usePathname();
 
   return (
@@ -100,7 +107,7 @@ export function AdminSidebar({
       </div>
 
       <nav className="admin-nav">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.title}>
             <div className="admin-nav-group-title">{group.title}</div>
             {group.items.map((item) => {
@@ -146,7 +153,7 @@ export function AdminSidebar({
           </div>
           <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
             <div style={{ fontWeight: 600, color: "#f8fafc" }}>Admin Panel</div>
-            <div>v2.0 (Neon + Sanity)</div>
+            <div>v2.0</div>
           </div>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { prisma } from "@/backend/db/client";
 import { OrderStatus } from "@prisma/client";
 import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
+import { OrderService } from "@/backend/services/order.service";
 
 export async function adminGetOrders() {
   await requireAdminSession();
@@ -45,7 +46,7 @@ export async function adminGetOrderDetails(orderId: string) {
 }
 
 export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderStatus) {
-  await requireAdminSession();
+  const admin = await requireAdminSession();
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return { success: false, error: "Order not found" };
 
@@ -67,27 +68,47 @@ export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderSt
   }
 
   try {
-    const updated = await prisma.order.update({
-      where: { id: orderId },
-      data: { status: newStatus },
-    });
+    let updated;
+    if (newStatus === OrderStatus.CANCELLED) {
+      // Cancelling gives back the order's stock and coupon use.
+      updated = await OrderService.cancelOrder(orderId, { expectedStatus: order.status });
+    } else {
+      const moved = await prisma.order.updateMany({
+        where: { id: orderId, status: order.status },
+        data: { status: newStatus },
+      });
+      if (moved.count === 0) {
+        return { success: false, error: "Order status changed meanwhile. Reload and try again." };
+      }
+      updated = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    }
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "ORDER_STATUS_CHANGED",
         entityType: "Order",
         entityId: orderId,
-        summary: `Order ${orderId} transitioned from ${order.status} to ${newStatus}`,
+        summary: `Order ${orderId} transitioned from ${order.status} to ${newStatus}${
+          newStatus === OrderStatus.CANCELLED ? " (stock and coupon use returned)" : ""
+        }`,
       },
     });
 
     revalidatePath("/admin/orders");
     revalidatePath("/admin/dashboard");
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/marketing");
     revalidatePath(`/track-order`);
     return { success: true, order: updated };
   } catch (error) {
     console.error("[adminUpdateOrderStatus] Error:", error);
-    return { success: false, error: "Failed to update order status" };
+    return {
+      success: false,
+      error: error instanceof Error && error.message.includes("changed meanwhile")
+        ? error.message
+        : "Failed to update order status",
+    };
   }
 }
 

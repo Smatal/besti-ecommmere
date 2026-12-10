@@ -103,3 +103,20 @@ export async function clearAdminSessionCookie(): Promise<void> {
   cookieStore.delete(ADMIN_SESSION_COOKIE);
 }
 
+
+/** Roles allowed to manage the catalog, coupons, settings and other store-wide data. */
+export const STORE_MANAGER_ROLES = ["SUPER_ADMIN", "ADMIN"] as const;
+
+/**
+ * Require a signed-in admin whose role is one of `roles`. FULFILLMENT users
+ * may only work on orders, inventory, returns and customers.
+ */
+export async function requireAdminRole(
+  roles: readonly string[] = STORE_MANAGER_ROLES
+): Promise<AuthenticatedAdmin> {
+  const admin = await requireAdminSession();
+  if (!roles.includes(admin.role)) {
+    throw new Error("Forbidden: your admin role cannot perform this action");
+  }
+  return admin;
+}

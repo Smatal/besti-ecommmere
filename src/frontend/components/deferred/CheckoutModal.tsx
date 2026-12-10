@@ -107,7 +107,9 @@ export function CheckoutModal() {
           packType: (item.packType || 'single') as 'single' | 'duo',
           quantity: item.quantity,
         })),
-      bundleId: cart.find((item) => item.isBundle)?.id,
+      bundles: cart
+        .filter((item) => item.isBundle)
+        .map((item) => ({ bundleId: item.id, quantity: item.quantity })),
       couponCode: appliedCoupon?.code,
       paymentMethod: methodCode,
       shippingAddress: {

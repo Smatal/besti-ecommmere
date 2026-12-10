@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AdminCategoryItem, adminDeleteCategory } from "@/backend/actions/admin/category.actions";
 import { CategoryFormModal } from "./CategoryFormModal";
-import { FolderTree, Plus, Trash2, Package } from "lucide-react";
+import { FolderTree, Plus, Trash2, Package, Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export function CategoriesClient({ categories }: { categories: AdminCategoryItem[] }) {
   const [list, setList] = useState(categories);
+  useEffect(() => setList(categories), [categories]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminCategoryItem | null>(null);
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = (categoryId: string, name: string) => {
-    if (!confirm(`Delete category "${name}"? Existing products will lose their reference.`)) return;
+    if (!confirm(`Delete category "${name}"?`)) return;
 
     startTransition(async () => {
       const res = await adminDeleteCategory(categoryId);
@@ -35,7 +39,10 @@ export function CategoriesClient({ categories }: { categories: AdminCategoryItem
 
         <button
           type="button"
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditing(null);
+            setIsModalOpen(true);
+          }}
           className="admin-btn admin-btn-primary"
         >
           <Plus size={16} />
@@ -82,7 +89,21 @@ export function CategoriesClient({ categories }: { categories: AdminCategoryItem
                         {cat.productCount} products
                       </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-outline admin-btn-sm"
+                        style={{ marginRight: "4px" }}
+                        onClick={() => {
+                          setEditing(cat);
+                          setIsModalOpen(true);
+                        }}
+                        disabled={isPending}
+                        title="Edit category"
+                      >
+                        <Pencil size={12} />
+                        <span>Edit</span>
+                      </button>
                       <button
                         type="button"
                         className="admin-btn admin-btn-danger admin-btn-sm"
@@ -103,10 +124,15 @@ export function CategoriesClient({ categories }: { categories: AdminCategoryItem
 
       <CategoryFormModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        category={editing}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditing(null);
+        }}
         onSuccess={() => {
           setIsModalOpen(false);
-          window.location.reload();
+          setEditing(null);
+          router.refresh();
         }}
       />
     </div>

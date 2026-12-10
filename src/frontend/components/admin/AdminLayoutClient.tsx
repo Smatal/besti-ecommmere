@@ -26,6 +26,7 @@ export function AdminLayoutClient({
       <AdminSidebar
         isOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
+        role={admin.role}
       />
 
       <div className="admin-main-container">

@@ -103,7 +103,7 @@ export function AdminProductImportClient() {
           </div>
           <h1 className="admin-page-title">Excel Catalog Import Pipeline</h1>
           <p className="admin-page-subtitle">
-            Bulk-create or update Sanity CMS formulations and Neon DB stock levels via spreadsheet.
+            Bulk-create or update products and their stock levels from a spreadsheet.
           </p>
         </div>
 
@@ -330,7 +330,7 @@ export function AdminProductImportClient() {
               {status === "previewing" ? (
                 <>
                   <RefreshCw size={16} className="animate-spin" />
-                  <span>Validating File Against Sanity &amp; Neon DB...</span>
+                  <span>Validating file...</span>
                 </>
               ) : (
                 <>
@@ -478,7 +478,7 @@ export function AdminProductImportClient() {
         <div className="admin-card" style={{ padding: "48px 24px", textAlign: "center" }}>
           <RefreshCw size={36} color="#0f766e" className="animate-spin" style={{ margin: "0 auto 16px" }} />
           <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#0f172a", marginBottom: "6px" }}>
-            Synchronizing with Sanity CMS &amp; Neon DB...
+            Saving products...
           </div>
           <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
             Please keep this tab open while documents and inventory rows are committed.

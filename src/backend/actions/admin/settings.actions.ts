@@ -1,11 +1,11 @@
 "use server";
 
 import { prisma } from "@/backend/db/client";
-import { requireAdminSession } from "@/backend/lib/admin-auth";
+import { requireAdminRole } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 
 export async function adminGetSettings() {
-  await requireAdminSession();
+  await requireAdminRole();
   try {
     return await prisma.storeSetting.findMany({
       orderBy: [{ group: "asc" }, { key: "asc" }],
@@ -17,7 +17,7 @@ export async function adminGetSettings() {
 }
 
 export async function adminUpdateSetting(key: string, value: string) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
     const updated = await prisma.storeSetting.update({
       where: { key },
@@ -26,6 +26,7 @@ export async function adminUpdateSetting(key: string, value: string) {
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "STORE_SETTING_UPDATED",
         entityType: "Setting",
         entityId: key,

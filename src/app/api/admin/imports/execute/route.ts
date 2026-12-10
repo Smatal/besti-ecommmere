@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ImportService, ExcelProductRow } from "@/backend/services/import.service";
-import { getCurrentAdmin } from "@/backend/lib/admin-auth";
+import { getCurrentAdmin, STORE_MANAGER_ROLES } from "@/backend/lib/admin-auth";
 import ExcelJS from "exceljs";
 
 export async function POST(req: Request) {
@@ -8,6 +8,9 @@ export async function POST(req: Request) {
     const admin = await getCurrentAdmin();
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!(STORE_MANAGER_ROLES as readonly string[]).includes(admin.role)) {
+      return NextResponse.json({ error: "Forbidden: your admin role cannot import products" }, { status: 403 });
     }
     const formData = await req.formData();
     const file = formData.get("excel") as File;

@@ -64,13 +64,8 @@ export function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const chipsToDisplay =
-    featuredCoupons.length > 0
-      ? featuredCoupons
-      : [
-          { code: 'BESTIE10', label: 'BESTIE10 (10% OFF)', minOrderValue: 499 },
-          { code: 'GLOW20', label: 'GLOW20 (20% OFF)', minOrderValue: 999 },
-        ];
+  // Only advertise coupons that are live in the database.
+  const chipsToDisplay = featuredCoupons;
 
   return (
     <>

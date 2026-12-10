@@ -13,6 +13,7 @@ export interface OrderWithDetails {
   shippingFee: number;
   totalAmount: number;
   couponCode: string | null;
+  notes?: string | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -346,6 +347,22 @@ export function OrdersTableClient({ orders }: { orders: OrderWithDetails[] }) {
                                   </div>
                                   <div style={{ color: "#64748b" }}>Phone: {order.address.phoneNumber}</div>
                                 </div>
+                                {order.notes && (
+                                  <div
+                                    style={{
+                                      marginTop: "8px",
+                                      fontSize: "0.8rem",
+                                      fontWeight: 600,
+                                      color: "#0f766e",
+                                      backgroundColor: "#f0fdfa",
+                                      padding: "8px 10px",
+                                      borderRadius: "6px",
+                                      border: "1px solid #99f6e4",
+                                    }}
+                                  >
+                                    {order.notes}
+                                  </div>
+                                )}
                               </div>
 
                               {/* Payment & Breakdown */}

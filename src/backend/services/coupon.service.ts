@@ -11,12 +11,6 @@ export interface CouponValidationResult {
 }
 
 export class CouponService {
-  // Built-in fallback discount codes used only when no database row exists for the code
-  private static BUILTIN_COUPONS: Record<string, { pct: number; minSubtotal: number }> = {
-    BESTIE10: { pct: 10, minSubtotal: 499 },
-    GLOW10: { pct: 10, minSubtotal: 0 },
-  };
-
   static async validateAndCalculateDiscount(
     code: string | undefined,
     subtotal: number
@@ -28,7 +22,8 @@ export class CouponService {
     const cleanCode = code.trim().toUpperCase();
 
     // 1. Check in database first
-    const dbCoupon = await CouponRepository.getCouponByCode(cleanCode).catch(() => undefined);
+    // Coupons live only in the database: there are no built-in fallback codes.
+    const dbCoupon = await CouponRepository.getCouponByCode(cleanCode);
 
     if (dbCoupon) {
       if (!dbCoupon.isActive) {
@@ -95,33 +90,11 @@ export class CouponService {
       };
     }
 
-    // 2. Fallback rules only if code wasn't explicitly defined/disabled in DB
-    const builtin = dbCoupon === null ? this.BUILTIN_COUPONS[cleanCode] : undefined;
-    if (builtin) {
-      if (subtotal < builtin.minSubtotal) {
-        return {
-          valid: false,
-          code: cleanCode,
-          discountAmount: 0,
-          message: `Minimum cart value of ₹${builtin.minSubtotal} required for ${cleanCode}.`,
-        };
-      }
-      const discount = Math.round((subtotal * builtin.pct) / 100);
-      return {
-        valid: true,
-        code: cleanCode,
-        discountAmount: discount,
-        pct: builtin.pct,
-        label: `${builtin.pct}% OFF`,
-        message: `Coupon ${cleanCode} applied (${builtin.pct}% OFF)!`,
-      };
-    }
-
     return {
       valid: false,
       code: cleanCode,
       discountAmount: 0,
-      message: `Invalid coupon code "${cleanCode}". Try "BESTIE10" for 10% off.`,
+      message: `Invalid coupon code "${cleanCode}".`,
     };
   }
 }

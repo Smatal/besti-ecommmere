@@ -3,8 +3,15 @@
 import { client, writeClient } from "@/backend/sanity/lib/client";
 import { ALL_PRODUCTS_QUERY } from "@/backend/sanity/queries";
 import { prisma } from "@/backend/db/client";
-import { requireAdminSession } from "@/backend/lib/admin-auth";
+import { requireAdminRole, requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
+import { ZodError } from "zod";
+import {
+  CatalogAdminService,
+  CatalogValidationError,
+  ProductForEdit,
+} from "@/backend/services/catalog-admin.service";
+import { ProductInput, productInputSchema } from "@/shared/schemas/product.schema";
 
 export interface AdminProductView {
   _id: string;
@@ -57,6 +64,83 @@ export async function adminGetProducts(): Promise<AdminProductView[]> {
   }
 }
 
+
+async function findCategoryDocId(nameOrId: string): Promise<string | null> {
+  return (await CatalogAdminService.findCategory(nameOrId))?._id ?? null;
+}
+
+function formatZodError(error: ZodError): string {
+  return error.issues.map((i) => i.message).join(" • ");
+}
+
+export async function adminGetProductForEdit(sanityDocId: string): Promise<ProductForEdit | null> {
+  await requireAdminRole();
+  return CatalogAdminService.getProductForEdit(sanityDocId);
+}
+
+export async function adminCreateProduct(
+  input: ProductInput
+): Promise<{ success: true; docId: string } | { success: false; error: string }> {
+  const admin = await requireAdminRole();
+  try {
+    const data = productInputSchema.parse(input);
+    const saved = await CatalogAdminService.saveProduct(data, "create");
+
+    await prisma.auditLog.create({
+      data: {
+        adminUserId: admin.id,
+        action: "PRODUCT_CREATED",
+        entityType: "Product",
+        entityId: saved.docId,
+        summary: `Admin created product "${data.name}" (${data.id}) with ${data.initialStock} units in stock`,
+      },
+    });
+
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/");
+    return { success: true, docId: saved.docId };
+  } catch (error) {
+    if (error instanceof ZodError) return { success: false, error: formatZodError(error) };
+    if (error instanceof CatalogValidationError) return { success: false, error: error.message };
+    console.error("[adminCreateProduct] Error:", error);
+    return { success: false, error: "Failed to create the product. Please try again." };
+  }
+}
+
+export async function adminUpdateProduct(
+  sanityDocId: string,
+  input: ProductInput
+): Promise<{ success: true; docId: string } | { success: false; error: string }> {
+  const admin = await requireAdminRole();
+  try {
+    const data = productInputSchema.parse(input);
+    const saved = await CatalogAdminService.saveProduct(data, { updateDocId: sanityDocId });
+
+    await prisma.auditLog.create({
+      data: {
+        adminUserId: admin.id,
+        action: "PRODUCT_UPDATED",
+        entityType: "Product",
+        entityId: saved.docId,
+        summary: `Admin edited product "${data.name}" (${saved.productId})`,
+      },
+    });
+
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/");
+    return { success: true, docId: saved.docId };
+  } catch (error) {
+    if (error instanceof ZodError) return { success: false, error: formatZodError(error) };
+    if (error instanceof CatalogValidationError) return { success: false, error: error.message };
+    console.error("[adminUpdateProduct] Error:", error);
+    return { success: false, error: "Failed to save the product. Please try again." };
+  }
+}
+
 export async function adminQuickEditProduct(
   sanityDocId: string,
   data: {
@@ -70,7 +154,7 @@ export async function adminQuickEditProduct(
     badgeType?: string;
   }
 ) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
     const patchData: Record<string, any> = {};
     if (data.name !== undefined) patchData.name = data.name.trim();
@@ -78,10 +162,12 @@ export async function adminQuickEditProduct(
     if (data.singleMrp !== undefined) patchData.singleMrp = Number(data.singleMrp);
     if (data.categoryName !== undefined) {
       patchData.categoryName = data.categoryName.trim();
-      patchData.category = {
-        _type: "reference",
-        _ref: data.categoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      };
+      // categoryName is a free-text display label; only re-point the category
+      // reference when it names an existing category document.
+      const categoryDocId = await findCategoryDocId(data.categoryName);
+      if (categoryDocId) {
+        patchData.category = { _type: "reference", _ref: categoryDocId };
+      }
     }
     if (data.subtitle !== undefined) patchData.subtitle = data.subtitle.trim();
     if (data.description !== undefined) patchData.description = data.description.trim();
@@ -92,6 +178,7 @@ export async function adminQuickEditProduct(
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "PRODUCT_UPDATED",
         entityType: "Product",
         entityId: sanityDocId,
@@ -111,18 +198,19 @@ export async function adminQuickEditProduct(
 }
 
 export async function adminDeleteProduct(sanityDocId: string, productId?: string) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
+    const productIds = await CatalogAdminService.prepareProductDeletion([sanityDocId]);
     await writeClient.delete(sanityDocId);
 
-    if (productId) {
-      await prisma.inventory.deleteMany({
-        where: { productId },
-      });
+    const stockIds = productIds.length > 0 ? productIds : productId ? [productId] : [];
+    if (stockIds.length > 0) {
+      await prisma.inventory.deleteMany({ where: { productId: { in: stockIds } } });
     }
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "PRODUCT_DELETED",
         entityType: "Product",
         entityId: sanityDocId,
@@ -135,20 +223,27 @@ export async function adminDeleteProduct(sanityDocId: string, productId?: string
     revalidatePath("/");
     return { success: true };
   } catch (error: any) {
+    if (error instanceof CatalogValidationError) return { success: false, error: error.message };
     console.error("[adminDeleteProduct] Error:", error);
-    return { success: false, error: error.message || "Failed to delete product" };
+    return { success: false, error: "Failed to delete product" };
   }
 }
 
 export async function adminBulkDeleteProducts(docIds: string[]) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
+    const productIds = await CatalogAdminService.prepareProductDeletion(docIds);
     const transaction = writeClient.transaction();
     docIds.forEach((id) => transaction.delete(id));
     await transaction.commit();
 
+    if (productIds.length > 0) {
+      await prisma.inventory.deleteMany({ where: { productId: { in: productIds } } });
+    }
+
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "PRODUCT_BULK_DELETED",
         entityType: "Product",
         entityId: "BULK",
@@ -161,16 +256,23 @@ export async function adminBulkDeleteProducts(docIds: string[]) {
     revalidatePath("/");
     return { success: true };
   } catch (error: any) {
+    if (error instanceof CatalogValidationError) return { success: false, error: error.message };
     console.error("[adminBulkDeleteProducts] Error:", error);
-    return { success: false, error: error.message || "Failed to bulk delete products" };
+    return { success: false, error: "Failed to bulk delete products" };
   }
 }
 
 export async function adminBulkUpdateCategory(docIds: string[], categoryName: string) {
-  await requireAdminSession();
+  const admin = await requireAdminRole();
   try {
+    const categoryRef = await findCategoryDocId(categoryName);
+    if (!categoryRef) {
+      return {
+        success: false,
+        error: `Category "${categoryName}" does not exist. Create it under Categories first.`,
+      };
+    }
     const transaction = writeClient.transaction();
-    const categoryRef = categoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     docIds.forEach((id) => {
       transaction.patch(id, (p) =>
         p.set({
@@ -183,6 +285,7 @@ export async function adminBulkUpdateCategory(docIds: string[], categoryName: st
 
     await prisma.auditLog.create({
       data: {
+        adminUserId: admin.id,
         action: "PRODUCT_BULK_CATEGORY_UPDATED",
         entityType: "Product",
         entityId: "BULK",

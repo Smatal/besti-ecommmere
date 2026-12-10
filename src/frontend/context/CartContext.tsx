@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useCatalog } from './CatalogContext';
+import { MINI_CLEANSER_THRESHOLD as MINI_AT, TOTE_BAG_THRESHOLD as TOTE_AT } from '@/shared/data/milestones';
 
 export interface CartItemModel {
   id: string;
@@ -252,7 +253,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
               packType: item.packType || 'single',
               quantity: item.quantity,
             })),
-          bundleId: cart.find((item) => item.isBundle)?.id,
+          bundles: cart
+            .filter((item) => item.isBundle)
+            .map((item) => ({ bundleId: item.id, quantity: item.quantity })),
         }),
       });
 
@@ -309,8 +312,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [subtotal, cart.length]);
 
   const discountAmount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
-  const freeThreshold = checkoutConfig.freeShippingThreshold || 499;
-  const standardFee = checkoutConfig.standardShippingFee || 50;
+  // `??` not `||`: a threshold or fee of 0 set by the admin is a real value.
+  const freeThreshold = checkoutConfig.freeShippingThreshold ?? 499;
+  const standardFee = checkoutConfig.standardShippingFee ?? 50;
   const shippingFee = subtotal === 0 ? 0 : subtotal >= freeThreshold ? 0 : standardFee;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
@@ -324,17 +328,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     shippingProgressPct = Math.round((subtotal / freeThreshold) * 33);
     shippingMsg = `Add <strong>₹${diff}</strong> more for <strong>FREE Delivery</strong>`;
     freebieTierText = `Step 1: Free Delivery at ₹${freeThreshold}`;
-  } else if (subtotal >= freeThreshold && subtotal < 999) {
-    const diff = 999 - subtotal;
-    shippingProgressPct = 33 + Math.round(((subtotal - freeThreshold) / Math.max(1, 999 - freeThreshold)) * 33);
+  } else if (subtotal >= freeThreshold && subtotal < MINI_AT) {
+    const diff = MINI_AT - subtotal;
+    shippingProgressPct = 33 + Math.round(((subtotal - freeThreshold) / Math.max(1, MINI_AT - freeThreshold)) * 33);
     shippingMsg = `<strong>FREE Delivery Unlocked!</strong> Add <strong>₹${diff}</strong> for a <strong>Free Deluxe Mini Cleanser</strong>`;
-    freebieTierText = 'Next: Free Mini Cleanser at ₹999';
-  } else if (subtotal >= 999 && subtotal < 1499) {
-    const diff = 1499 - subtotal;
-    shippingProgressPct = 66 + Math.round(((subtotal - 999) / 500) * 34);
+    freebieTierText = `Next: Free Mini Cleanser at ₹${MINI_AT}`;
+  } else if (subtotal >= MINI_AT && subtotal < TOTE_AT) {
+    const diff = TOTE_AT - subtotal;
+    shippingProgressPct = 66 + Math.round(((subtotal - MINI_AT) / (TOTE_AT - MINI_AT)) * 34);
     shippingMsg = `<strong>Free Mini Cleanser Added!</strong> Add <strong>₹${diff}</strong> for a <strong>Free Bestie Tote Bag</strong>`;
-    freebieTierText = 'Next: Free Tote Bag at ₹1,499';
-  } else if (subtotal >= 1499) {
+    freebieTierText = `Next: Free Tote Bag at ₹${TOTE_AT.toLocaleString('en-IN')}`;
+  } else if (subtotal >= TOTE_AT) {
     shippingProgressPct = 100;
     shippingMsg = '<strong>VIP Reward Unlocked!</strong> Free Delivery + Deluxe Mini + Bestie Tote Bag Included!';
     freebieTierText = 'All Milestone Freebies Unlocked!';
