@@ -6,9 +6,17 @@ import { useCart } from '@/frontend/context/CartContext';
 import { X, ShoppingBag, Truck, ShieldCheck, Award } from 'lucide-react';
 
 export function ProductDetailModal() {
-  const { products, checkoutConfig, getProductById } = useCatalog();
-  const { activePdpId, closePdp, addToCart, openCheckout, selectedPack, setSelectedPackForProduct } =
-    useCart();
+  const { products, bundles, checkoutConfig, getProductById } = useCatalog();
+  const {
+    activePdpId,
+    closePdp,
+    openPdp,
+    addToCart,
+    addBundleToCart,
+    openCheckout,
+    selectedPack,
+    setSelectedPackForProduct,
+  } = useCart();
 
   const [activeTab, setActiveTab] = useState<'specs' | 'howTo' | 'inci' | 'comparison'>('specs');
   const [selectedImg, setSelectedImg] = useState<string | null>(null);
@@ -37,10 +45,33 @@ export function ProductDetailModal() {
     };
   }, [activePdpId, closePdp]);
 
+  // Opening another product from inside the modal (e.g. Frequently Bought Together)
+  // starts it fresh: its own image, the first tab, scrolled to the top.
+  useEffect(() => {
+    setSelectedImg(null);
+    setActiveTab('specs');
+    document.querySelector('.pdp-modal')?.scrollTo({ top: 0 });
+  }, [activePdpId]);
+
   if (!activePdpId) return null;
 
   const product = getProductById(activePdpId) || products[0];
   if (!product) return null;
+
+  // Frequently bought together: the kits that include this product, and the products
+  // most often paired with it across those kits.
+  const pairedKits = bundles.filter((b) => b.items.includes(product.id));
+  const pairCounts = new Map<string, number>();
+  for (const kit of pairedKits) {
+    for (const id of kit.items) {
+      if (id !== product.id) pairCounts.set(id, (pairCounts.get(id) ?? 0) + 1);
+    }
+  }
+  const pairedProducts = [...pairCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => getProductById(id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .slice(0, 4);
 
   const currentPack = selectedPack[product.id] || 'single';
   const isDuo = currentPack === 'duo';
@@ -385,6 +416,117 @@ export function ProductDetailModal() {
             </div>
           </div>
         </div>
+
+        {/* Frequently Bought Together */}
+        {(pairedProducts.length > 0 || pairedKits.length > 0) && (
+          <div className="pdp-fbt" style={{ marginTop: '44px' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '4px' }}>
+              Frequently Bought Together
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '16px' }}>
+              Products usually combined with the {product.name}.
+            </p>
+
+            {pairedProducts.length > 0 && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
+                  gap: '12px',
+                  marginBottom: pairedKits.length ? '18px' : 0,
+                }}
+              >
+                {pairedProducts.map((p) => (
+                  <div
+                    key={p.id}
+                    style={{
+                      display: 'flex',
+                      gap: '10px',
+                      alignItems: 'center',
+                      padding: '10px',
+                      background: '#fff',
+                      border: '1px solid var(--border-light)',
+                      borderRadius: '12px',
+                    }}
+                  >
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      loading="lazy"
+                      onClick={() => openPdp(p.id)}
+                      style={{ width: '52px', height: '64px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer', flexShrink: 0 }}
+                    />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div
+                        onClick={() => openPdp(p.id)}
+                        style={{ fontSize: '0.85rem', fontWeight: 700, lineHeight: 1.3, cursor: 'pointer' }}
+                      >
+                        {p.name}
+                      </div>
+                      <div style={{ fontSize: '0.82rem', margin: '3px 0 6px' }}>
+                        <strong>₹{p.singlePrice}</strong>{' '}
+                        {p.singleMrp > p.singlePrice && (
+                          <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>₹{p.singleMrp}</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-gold"
+                        style={{ padding: '5px 10px', fontSize: '0.75rem' }}
+                        onClick={() => addToCart(p.id)}
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {pairedKits.slice(0, 3).map((kit) => (
+              <div
+                key={kit.id}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  marginTop: '10px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: '12px',
+                }}
+              >
+                <div style={{ minWidth: 0, flex: '1 1 260px' }}>
+                  <div style={{ fontWeight: 800 }}>{kit.title}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {kit.itemNames}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <span>
+                    <strong>₹{kit.price.toLocaleString('en-IN')}</strong>{' '}
+                    <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through', fontSize: '0.85rem' }}>
+                      ₹{kit.mrp.toLocaleString('en-IN')}
+                    </span>{' '}
+                    {kit.savings && (
+                      <span style={{ color: '#166534', fontWeight: 700, fontSize: '0.8rem' }}>{kit.savings}</span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-gold"
+                    style={{ padding: '8px 14px', fontSize: '0.8rem' }}
+                    onClick={() => addBundleToCart(kit.id)}
+                  >
+                    Add Kit
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Below The Fold: Specifications & Application Guides */}
         <div style={{ marginTop: '50px' }}>
