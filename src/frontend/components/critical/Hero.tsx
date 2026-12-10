@@ -25,18 +25,25 @@ export function Hero() {
         <div className="hero-content">
           <div className="hero-pill">
             <span className="hero-pill-icon"></span>
-            <span>More Than Skincare, It&apos;s Bestie Care!</span>
+            <span>BESTIECARES</span>
           </div>
 
           <h1 className="hero-title">
-            Your Skin Deserves{' '}
-            <span className="highlight">a Best Friend.</span>
+            More Than Skincare,{' '}
+            <span className="highlight">
+              It&apos;s Bestie Care!{' '}
+              <BrandHeartIcon size={44} style={{ verticalAlign: '0.05em' }} />
+            </span>
           </h1>
 
           <p className="hero-description">
-            Your skin deserves a best friend who truly cares. Gentle, skin-conscious formulations
-            tailored to different skin types and concerns. Because every skin is unique, we help you
-            find the care that suits you best.
+            <span style={{ display: 'block' }}>Your skin deserves a best friend who truly cares.</span>
+            <span style={{ display: 'block' }}>
+              Gentle, skin-conscious formulations tailored to different skin types and concerns.
+            </span>
+            <span style={{ display: 'block' }}>
+              Because every skin is unique, we help you find the care that suits you best.
+            </span>
             <strong style={{ display: 'block', marginTop: '10px', color: 'var(--text-primary)' }}>
               Love your skin. Surprise your bestie. Gift the care they deserve!
             </strong>
