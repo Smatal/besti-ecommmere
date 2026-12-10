@@ -36,6 +36,8 @@ export async function adminModerateReview(reviewId: string, status: ReviewStatus
     });
 
     revalidatePath("/admin/reviews");
+    // Ratings and the published list on the store change with approvals.
+    revalidatePath("/", "layout");
     return { success: true, review: updated };
   } catch (error: any) {
     console.error("[adminModerateReview] Error:", error);

@@ -5,6 +5,7 @@ import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { X, ShoppingBag, Truck, ShieldCheck, Award } from 'lucide-react';
 import { OfferTags } from '@/frontend/components/catalog/OfferTags';
+import { ProductReviews, Stars } from './ProductReviews';
 
 export function ProductDetailModal() {
   const { products, bundles, checkoutConfig, getProductById } = useCatalog();
@@ -228,15 +229,23 @@ export function ProductDetailModal() {
 
             <OfferTags itemId={product.id} />
 
-            {product.reviewsCount > 0 && (
-              <div className="pdp-social-proof-line">
-                <span className="stars-gold">★★★★★</span>
-                <strong>{product.rating} / 5.0</strong>
-                <span style={{ color: 'var(--text-muted)' }}>
-                  ({product.reviewsCount} Verified Reviews)
-                </span>
-              </div>
-            )}
+            <button
+              type="button"
+              className="pdp-social-proof-line rv-jump"
+              onClick={() => document.getElementById('pdp-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              {product.reviewsCount > 0 ? (
+                <>
+                  <Stars value={product.rating} size={16} />
+                  <strong>{product.rating.toFixed(1)} / 5</strong>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    ({product.reviewsCount} review{product.reviewsCount === 1 ? '' : 's'})
+                  </span>
+                </>
+              ) : (
+                <span style={{ color: 'var(--text-muted)' }}>No reviews yet · Write the first review</span>
+              )}
+            </button>
 
             {/* Benefit Pill Cloud */}
             <div className="pdp-benefit-pill-cloud">
@@ -598,8 +607,9 @@ export function ProductDetailModal() {
             </div>
           )}
         </div>
+
+        <ProductReviews productId={product.id} productName={product.name} />
       </div>
     </div>
   );
 }
-

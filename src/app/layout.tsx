@@ -6,6 +6,7 @@ import { CartProvider } from '@/frontend/context/CartContext';
 import { ClientModals } from '@/frontend/components/ClientModals';
 import { SanityCatalogService } from '@/backend/services/sanity.service';
 import { StoreSettingsService } from '@/backend/services/store-settings.service';
+import { ReviewService } from '@/backend/services/review.service';
 import { env } from '@/backend/env';
 
 export const revalidate = 60;
@@ -53,7 +54,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const [products, bundles, categories, checkoutConfig, featuredCoupons, productOffers] = await Promise.all([
-    SanityCatalogService.getProducts(),
+    SanityCatalogService.getProducts().then(ReviewService.withLiveRatings),
     SanityCatalogService.getBundles(),
     SanityCatalogService.getCategories(),
     StoreSettingsService.getCheckoutConfig(),

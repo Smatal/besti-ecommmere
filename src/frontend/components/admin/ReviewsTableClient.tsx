@@ -18,7 +18,13 @@ interface ReviewItem {
   createdAt: Date | string;
 }
 
-export function ReviewsTableClient({ reviews }: { reviews: ReviewItem[] }) {
+export function ReviewsTableClient({
+  reviews,
+  productNames = {},
+}: {
+  reviews: ReviewItem[];
+  productNames?: Record<string, string>;
+}) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -29,13 +35,14 @@ export function ReviewsTableClient({ reviews }: { reviews: ReviewItem[] }) {
         !q ||
         r.customerName.toLowerCase().includes(q) ||
         r.productId.toLowerCase().includes(q) ||
+        (productNames[r.productId] ?? "").toLowerCase().includes(q) ||
         (r.title && r.title.toLowerCase().includes(q)) ||
         r.comment.toLowerCase().includes(q);
 
       const matchStatus = statusFilter === "all" || r.status === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [reviews, search, statusFilter]);
+  }, [reviews, search, statusFilter, productNames]);
 
   return (
     <div>
@@ -64,7 +71,7 @@ export function ReviewsTableClient({ reviews }: { reviews: ReviewItem[] }) {
             type="text"
             className="admin-input"
             style={{ paddingLeft: "36px" }}
-            placeholder="Search by customer, SKU or comment..."
+            placeholder="Search by customer, product or comment..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -88,7 +95,7 @@ export function ReviewsTableClient({ reviews }: { reviews: ReviewItem[] }) {
             <thead>
               <tr>
                 <th>Customer</th>
-                <th>Product SKU</th>
+                <th>Product</th>
                 <th>Rating</th>
                 <th>Feedback / Review</th>
                 <th>Status</th>
@@ -123,7 +130,7 @@ export function ReviewsTableClient({ reviews }: { reviews: ReviewItem[] }) {
                         </div>
                       )}
                     </td>
-                    <td style={{ fontWeight: 600, color: "#0f766e" }}>{r.productId}</td>
+                    <td style={{ fontWeight: 600, color: "#0f766e" }}>{productNames[r.productId] ?? r.productId}</td>
                     <td>
                       <div style={{ display: "flex", alignItems: "center", gap: "2px", color: "#eab308" }}>
                         {Array.from({ length: 5 }).map((_, i) => (
