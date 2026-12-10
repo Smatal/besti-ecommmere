@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
-import { X, ShoppingBag, Truck, ShieldCheck, Award } from 'lucide-react';
+import { X, ShoppingBag, Truck, ShieldCheck, Award, Share2 } from 'lucide-react';
 import { OfferTags } from '@/frontend/components/catalog/OfferTags';
 import { ProductReviews, Stars } from './ProductReviews';
+import { KitOfferCard, PairsWellWith, suggestPairings } from './PdpUpsells';
 
 export function ProductDetailModal() {
   const { products, bundles, checkoutConfig, getProductById } = useCatalog();
@@ -18,6 +19,7 @@ export function ProductDetailModal() {
     openCheckout,
     selectedPack,
     setSelectedPackForProduct,
+    showToast,
   } = useCart();
 
   const [activeTab, setActiveTab] = useState<'specs' | 'howTo' | 'inci' | 'comparison'>('specs');
@@ -74,6 +76,7 @@ export function ProductDetailModal() {
     .map(([id]) => getProductById(id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
     .slice(0, 4);
+  const quickPairs = suggestPairings([product.id], bundles, products, new Set([product.id]), 3);
 
   const currentPack = selectedPack[product.id] || 'single';
   const isDuo = currentPack === 'duo';
@@ -111,6 +114,21 @@ export function ProductDetailModal() {
         valid: false,
         text: 'Please enter a valid 6-digit Indian PIN code.',
       });
+    }
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/products/${product.id}`;
+    const data = { title: `${product.name} | Bestie Cares`, text: `${product.name}: ${product.subtitle}`, url };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      showToast('Product link copied. Paste it in WhatsApp or anywhere to share.');
+    } catch {
+      /* share sheet closed or clipboard blocked */
     }
   };
 
@@ -177,13 +195,22 @@ export function ProductDetailModal() {
             <span>/</span>
             <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{product.name}</span>
           </div>
-          <button
-            className="btn btn-outline"
-            style={{ padding: '6px 14px', fontSize: '0.82rem' }}
-            onClick={closePdp}
-          >
-            ← Back to All Formulations
-          </button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              className="btn btn-outline"
+              style={{ padding: '6px 14px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              onClick={handleShare}
+            >
+              <Share2 size={14} /> Share
+            </button>
+            <button
+              className="btn btn-outline"
+              style={{ padding: '6px 14px', fontSize: '0.82rem' }}
+              onClick={closePdp}
+            >
+              ← Back to All Formulations
+            </button>
+          </div>
         </div>
 
         {/* 50/50 Buy Box Grid */}
@@ -330,6 +357,8 @@ export function ProductDetailModal() {
               </div>
             </div>
 
+            <KitOfferCard kits={pairedKits} />
+
             {/* Primary Actions */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
               <button
@@ -367,6 +396,8 @@ export function ProductDetailModal() {
                 </span>
               </button>
             </div>
+
+            <PairsWellWith items={quickPairs} />
 
             {/* Pincode Delivery Estimator */}
             <div className="pincode-checker-box">
@@ -431,7 +462,7 @@ export function ProductDetailModal() {
 
         {/* Frequently Bought Together */}
         {(pairedProducts.length > 0 || pairedKits.length > 0) && (
-          <div className="pdp-fbt" style={{ marginTop: '44px' }}>
+          <div className="pdp-fbt" id="pdp-fbt" style={{ marginTop: '44px', scrollMarginTop: '20px' }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '4px' }}>
               Frequently Bought Together
             </h3>

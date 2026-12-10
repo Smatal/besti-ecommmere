@@ -34,12 +34,14 @@ interface CartContextType {
   openCheckout: () => void;
   closeCheckout: () => void;
   activePdpId: string | null;
-  openPdp: (id: string) => void;
+  /** Opens a product popup. Its link (/products/<id>) goes in the address bar unless updateUrl is false. */
+  openPdp: (id: string, opts?: { updateUrl?: boolean }) => void;
   closePdp: () => void;
   selectedPack: Record<string, 'single' | 'duo'>;
   setSelectedPackForProduct: (productId: string, pack: 'single' | 'duo') => void;
-  addToCart: (productId: string, packType?: 'single' | 'duo') => void;
-  addBundleToCart: (bundleId: string) => void;
+  /** Adds to cart and opens the cart drawer, unless openCart is false (quick-add buttons). */
+  addToCart: (productId: string, packType?: 'single' | 'duo', opts?: { openCart?: boolean }) => void;
+  addBundleToCart: (bundleId: string, opts?: { openCart?: boolean }) => void;
   updateItemQty: (index: number, delta: number) => void;
   removeItem: (index: number) => void;
   clearCart: () => void;
@@ -84,7 +86,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const saved = localStorage.getItem('bestie_cart_v2');
       if (saved) {
-        setCart(JSON.parse(saved));
+        const items = JSON.parse(saved) as CartItemModel[];
+        // Older saved carts labelled kits "Curated Kit + " with no free gift after the plus.
+        setCart(
+          items.map((item) =>
+            item.isBundle && /^Curated Kit \+\s*$/.test(item.packLabel)
+              ? { ...item, packLabel: 'Curated Kit' }
+              : item
+          )
+        );
       }
     } catch {
       // ignore
@@ -117,14 +127,49 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsCheckoutOpen(true);
   };
   const closeCheckout = () => setIsCheckoutOpen(false);
-  const openPdp = (id: string) => setActivePdpId(id);
-  const closePdp = () => setActivePdpId(null);
+  // Each open popup gets its own link (/products/<id>) so it can be shared and indexed,
+  // and the phone Back button closes it. history.state.pdpDepth counts the popup
+  // entries we pushed, so closing can step back to where the shopper started.
+  const PRODUCT_PATH = /^\/products\/([^/?#]+)/;
+
+  const openPdp = (id: string, opts?: { updateUrl?: boolean }) => {
+    setActivePdpId(id);
+    if (opts?.updateUrl === false || typeof window === 'undefined') return;
+    const path = window.location.pathname;
+    if (path !== '/' && !PRODUCT_PATH.test(path)) return;
+    if (path === `/products/${id}`) return;
+    const depth = (window.history.state?.pdpDepth as number | undefined) ?? 0;
+    window.history.pushState({ pdpDepth: depth + 1 }, '', `/products/${encodeURIComponent(id)}`);
+  };
+
+  const closePdp = () => {
+    setActivePdpId(null);
+    if (typeof window === 'undefined' || !PRODUCT_PATH.test(window.location.pathname)) return;
+    const depth = (window.history.state?.pdpDepth as number | undefined) ?? 0;
+    if (depth > 0) {
+      window.history.go(-depth);
+    } else {
+      // Arrived straight from a shared link: show the home address.
+      window.history.replaceState({ pdpDepth: 0 }, '', '/');
+    }
+  };
+
+  // Back / Forward buttons open or close the matching popup.
+  useEffect(() => {
+    const onPop = () => {
+      const m = window.location.pathname.match(PRODUCT_PATH);
+      setActivePdpId(m ? decodeURIComponent(m[1]!) : null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setSelectedPackForProduct = (productId: string, pack: 'single' | 'duo') => {
     setSelectedPack((prev) => ({ ...prev, [productId]: pack }));
   };
 
-  const addToCart = (productId: string, packType?: 'single' | 'duo') => {
+  const addToCart = (productId: string, packType?: 'single' | 'duo', opts?: { openCart?: boolean }) => {
     const product = getProductById(productId);
     if (!product) return;
 
@@ -164,10 +209,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
 
     showToast(`Added ${product.name} (${packLabel}) to your cart!`);
-    openCart();
+    if (opts?.openCart !== false) openCart();
   };
 
-  const addBundleToCart = (bundleId: string) => {
+  const addBundleToCart = (bundleId: string, opts?: { openCart?: boolean }) => {
     const bundle = getBundleById(bundleId);
     if (!bundle) return;
 
@@ -192,7 +237,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             subtitle: bundle.itemNames,
             image: firstProduct?.image || '/client_assets/sunscreen.jpg',
           },
-          packLabel: `Curated Kit + ${bundle.freebie}`,
+          packLabel: bundle.freebie ? `Curated Kit + ${bundle.freebie}` : `Curated Kit · ${bundle.items.length} products`,
           price: bundle.price,
           quantity: 1,
         },
@@ -200,7 +245,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
 
     showToast(`Added ${bundle.title} to your cart with ${bundle.savings}!`);
-    openCart();
+    if (opts?.openCart !== false) openCart();
   };
 
   const updateItemQty = (index: number, delta: number) => {

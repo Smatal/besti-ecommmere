@@ -3,11 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '@/frontend/context/CartContext';
 import { useCatalog } from '@/frontend/context/CatalogContext';
+import { PairsWellWith, suggestPairings } from './PdpUpsells';
 import { X, ShoppingBag, CheckCircle2, Tag, ArrowRight } from 'lucide-react';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
 
 export function CartDrawer() {
-  const { checkoutConfig, featuredCoupons } = useCatalog();
+  const { checkoutConfig, featuredCoupons, products, bundles } = useCatalog();
   const {
     cart,
     isCartOpen,
@@ -26,9 +27,18 @@ export function CartDrawer() {
     shippingProgressPct,
     shippingMsg,
     freebieTierText,
+    openPdp,
   } = useCart();
 
   const [couponInput, setCouponInput] = useState('');
+
+  // "Complete your routine": products that go with what is already in the cart.
+  const inCart = new Set<string>();
+  for (const item of cart) {
+    if (item.isBundle) bundles.find((b) => b.id === item.id)?.items.forEach((id) => inCart.add(id));
+    else inCart.add(item.id);
+  }
+  const routineSuggestions = cart.length > 0 ? suggestPairings([...inCart], bundles, products, inCart, 3) : [];
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -164,6 +174,16 @@ export function CartDrawer() {
               </div>
             ))
           )}
+
+          <PairsWellWith
+            items={routineSuggestions}
+            title="Complete your routine"
+            className="cart-routine"
+            onView={(id) => {
+              closeCart();
+              openPdp(id);
+            }}
+          />
         </div>
 
         {/* Coupon Code Box */}
