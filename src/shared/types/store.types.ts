@@ -13,3 +13,13 @@ export interface FeaturedCoupon {
   minOrderValue: number;
 }
 
+/** An active coupon limited to particular products or kits, shown on those items. */
+export interface ProductOffer {
+  code: string;
+  /** e.g. "15% OFF" or "₹200 OFF" */
+  benefit: string;
+  minOrderValue: number;
+  /** Product and kit ids the offer covers. */
+  appliesTo: string[];
+}
+

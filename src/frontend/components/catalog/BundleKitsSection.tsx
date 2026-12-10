@@ -4,6 +4,7 @@ import React from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { Gift, ShoppingBag } from 'lucide-react';
+import { OfferTags } from './OfferTags';
 
 export function BundleKitsSection() {
   const { bundles, getProductById } = useCatalog();
@@ -49,6 +50,7 @@ export function BundleKitsSection() {
                 <div className="bundle-kit-body">
                   <h3 className="bundle-kit-title">{bundle.title}</h3>
                   <p className="bundle-kit-subtitle">{bundle.subtitle}</p>
+                  <OfferTags itemId={bundle.id} compact />
                   <div className="bundle-kit-item-pills">
                     {bundle.itemNames.split(' + ').map((name, idx) => (
                       <span className="bundle-item-pill" key={idx}>

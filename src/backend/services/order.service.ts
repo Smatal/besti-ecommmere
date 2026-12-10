@@ -130,7 +130,7 @@ export class OrderService {
         verifiedItems.push({
           productId: bundle.id,
           productName: bundle.title,
-          packType: `Curated Kit + ${bundle.freebie}`,
+          packType: bundle.freebie ? `Curated Kit + ${bundle.freebie}` : "Curated Kit",
           unitPrice: bundle.price,
           quantity: line.quantity,
           totalPrice,
@@ -182,7 +182,7 @@ export class OrderService {
     let appliedCouponId: string | undefined;
     let appliedCouponCode: string | undefined;
     if (input.couponCode) {
-      const couponResult = await CouponService.validateAndCalculateDiscount(input.couponCode, subtotal);
+      const couponResult = await CouponService.validateAndCalculateDiscount(input.couponCode, subtotal, verifiedItems);
       if (!couponResult.valid) {
         throw new CheckoutError(
           `${couponResult.message} Please remove the coupon to see your updated total.`

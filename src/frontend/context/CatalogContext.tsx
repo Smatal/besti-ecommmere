@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useMemo } from 'react';
 import { Product, BundleKit } from '@/shared/types/product';
-import { CheckoutConfig, FeaturedCoupon } from '@/shared/types/store.types';
+import { CheckoutConfig, FeaturedCoupon, ProductOffer } from '@/shared/types/store.types';
 
 const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   codEnabled: true,
@@ -19,6 +19,9 @@ export interface CatalogContextValue {
   categories: { id: string; name: string }[];
   checkoutConfig: CheckoutConfig;
   featuredCoupons: FeaturedCoupon[];
+  productOffers: ProductOffer[];
+  /** Offers that cover a product or kit id. */
+  getOffersFor: (id: string) => ProductOffer[];
   getProductById: (id: string) => Product | undefined;
   getBundleById: (id: string) => BundleKit | undefined;
 }
@@ -32,6 +35,7 @@ interface CatalogProviderProps {
   initialCategories: { id: string; name: string }[];
   checkoutConfig?: CheckoutConfig;
   featuredCoupons?: FeaturedCoupon[];
+  productOffers?: ProductOffer[];
 }
 
 export function CatalogProvider({
@@ -41,6 +45,7 @@ export function CatalogProvider({
   initialCategories,
   checkoutConfig = DEFAULT_CHECKOUT_CONFIG,
   featuredCoupons = [],
+  productOffers = [],
 }: CatalogProviderProps) {
   const productMap = useMemo(() => {
     const map = new Map<string, Product>();
@@ -60,6 +65,7 @@ export function CatalogProvider({
 
   const getProductById = (id: string) => productMap.get(id);
   const getBundleById = (id: string) => bundleMap.get(id);
+  const getOffersFor = (id: string) => productOffers.filter((o) => o.appliesTo.includes(id));
 
   const value = useMemo(
     () => ({
@@ -68,6 +74,8 @@ export function CatalogProvider({
       categories: initialCategories,
       checkoutConfig,
       featuredCoupons,
+      productOffers,
+      getOffersFor,
       getProductById,
       getBundleById,
     }),
@@ -77,6 +85,7 @@ export function CatalogProvider({
       initialCategories,
       checkoutConfig,
       featuredCoupons,
+      productOffers,
       productMap,
       bundleMap,
     ]

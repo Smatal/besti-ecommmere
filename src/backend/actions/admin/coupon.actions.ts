@@ -3,6 +3,20 @@
 import { prisma } from "@/backend/db/client";
 import { requireAdminRole } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
+import { SanityCatalogService } from "@/backend/services/sanity.service";
+
+/** Products and kits a coupon can be limited to, for the admin form. */
+export async function adminGetCouponScopeOptions() {
+  await requireAdminRole();
+  const [products, bundles] = await Promise.all([
+    SanityCatalogService.getProducts(),
+    SanityCatalogService.getBundles(),
+  ]);
+  return {
+    products: products.map((p) => ({ id: p.id, name: p.name })),
+    kits: bundles.map((b) => ({ id: b.id, name: b.title })),
+  };
+}
 
 export async function adminGetCoupons() {
   await requireAdminRole();
@@ -29,6 +43,8 @@ export async function adminCreateCoupon(data: {
   maxDiscount?: number | null;
   maxUses?: number | null;
   expiresAt?: string | null;
+  /** Product/kit ids the coupon is limited to. Empty or absent = whole order. */
+  appliesTo?: string[];
 }) {
   const admin = await requireAdminRole();
   try {
@@ -49,6 +65,16 @@ export async function adminCreateCoupon(data: {
       return { success: false, error: `A coupon with code ${code} already exists` };
     }
 
+    const appliesTo = [...new Set((data.appliesTo ?? []).map((id) => id.trim()).filter(Boolean))];
+    if (appliesTo.length > 0) {
+      const { products, kits } = await adminGetCouponScopeOptions();
+      const known = new Set([...products, ...kits].map((o) => o.id));
+      const unknown = appliesTo.filter((id) => !known.has(id));
+      if (unknown.length > 0) {
+        return { success: false, error: `Unknown product or kit: ${unknown.join(", ")}` };
+      }
+    }
+
     const created = await prisma.coupon.create({
       data: {
         code,
@@ -58,6 +84,7 @@ export async function adminCreateCoupon(data: {
         maxDiscount: data.maxDiscount ? Number(data.maxDiscount) : null,
         maxUses: data.maxUses ? Number(data.maxUses) : null,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+        appliesTo,
         isActive: true,
       },
     });
@@ -74,6 +101,7 @@ export async function adminCreateCoupon(data: {
     });
 
     revalidatePath("/admin/marketing");
+    revalidatePath("/", "layout");
     return { success: true, coupon: created };
   } catch (error: any) {
     console.error("[adminCreateCoupon] Error:", error);
@@ -100,6 +128,7 @@ export async function adminToggleCoupon(couponId: string, isActive: boolean) {
     });
 
     revalidatePath("/admin/marketing");
+    revalidatePath("/", "layout");
     return { success: true, coupon: updated };
   } catch (error: any) {
     console.error("[adminToggleCoupon] Error:", error);
@@ -133,6 +162,7 @@ export async function adminDeleteCoupon(couponId: string) {
     });
 
     revalidatePath("/admin/marketing");
+    revalidatePath("/", "layout");
     return { success: true };
   } catch (error: any) {
     console.error("[adminDeleteCoupon] Error:", error);

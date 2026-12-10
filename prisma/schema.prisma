@@ -130,6 +130,8 @@ model Coupon {
   isActive        Boolean   @default(true)
   expiresAt       DateTime?
   createdAt       DateTime  @default(now())
+  /// Product and kit ids the coupon is limited to. Empty = the whole order.
+  appliesTo       String[]  @default([])
 
   redemptions     CouponRedemption[]
 

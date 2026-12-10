@@ -4,6 +4,7 @@ import React from 'react';
 import { Product } from '@/shared/types/product';
 import { useCart } from '@/frontend/context/CartContext';
 import { Eye, ShoppingBag } from 'lucide-react';
+import { OfferTags } from './OfferTags';
 
 interface ProductCardProps {
   product: Product;
@@ -88,6 +89,8 @@ export function ProductCard({ product }: ProductCardProps) {
         >
           {product.name}
         </h3>
+
+        <OfferTags itemId={product.id} compact />
 
         <div className="card-benefit-tags">
           {(product.highlights ?? []).slice(0, 3).map((h, i) => (

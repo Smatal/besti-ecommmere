@@ -52,12 +52,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [products, bundles, categories, checkoutConfig, featuredCoupons] = await Promise.all([
+  const [products, bundles, categories, checkoutConfig, featuredCoupons, productOffers] = await Promise.all([
     SanityCatalogService.getProducts(),
     SanityCatalogService.getBundles(),
     SanityCatalogService.getCategories(),
     StoreSettingsService.getCheckoutConfig(),
     StoreSettingsService.getFeaturedCoupons(),
+    StoreSettingsService.getProductOffers(),
   ]);
 
   return (
@@ -69,6 +70,7 @@ export default async function RootLayout({
           initialCategories={categories}
           checkoutConfig={checkoutConfig}
           featuredCoupons={featuredCoupons}
+          productOffers={productOffers}
         >
           <CartProvider>
             {children}

@@ -16,12 +16,27 @@ interface CouponItem {
   currentUses: number;
   isActive: boolean;
   expiresAt: Date | string | null;
+  appliesTo?: string[];
   _count: {
     redemptions: number;
   };
 }
 
-export function CouponsClient({ coupons }: { coupons: CouponItem[] }) {
+export interface CouponScopeOptions {
+  products: { id: string; name: string }[];
+  kits: { id: string; name: string }[];
+}
+
+export function CouponsClient({
+  coupons,
+  scopeOptions,
+}: {
+  coupons: CouponItem[];
+  scopeOptions: CouponScopeOptions;
+}) {
+  const scopeNames = new Map(
+    [...scopeOptions.products, ...scopeOptions.kits].map((o) => [o.id, o.name] as const)
+  );
   const [list, setList] = useState(coupons);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -79,6 +94,7 @@ export function CouponsClient({ coupons }: { coupons: CouponItem[] }) {
               <tr>
                 <th>Coupon Code</th>
                 <th>Discount Benefit</th>
+                <th>Applies To</th>
                 <th>Min Order</th>
                 <th>Usage / Cap</th>
                 <th>Status</th>
@@ -89,7 +105,7 @@ export function CouponsClient({ coupons }: { coupons: CouponItem[] }) {
             <tbody>
               {list.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: "center", padding: "32px", color: "#64748b" }}>
+                  <td colSpan={8} style={{ textAlign: "center", padding: "32px", color: "#64748b" }}>
                     No coupons active. Click "Create Coupon" to issue your first promo code.
                   </td>
                 </tr>
@@ -111,6 +127,11 @@ export function CouponsClient({ coupons }: { coupons: CouponItem[] }) {
                           (Up to ₹{c.maxDiscount})
                         </span>
                       ) : null}
+                    </td>
+                    <td style={{ fontSize: "0.8rem", maxWidth: "220px" }}>
+                      {c.appliesTo && c.appliesTo.length > 0
+                        ? c.appliesTo.map((id) => scopeNames.get(id) ?? `${id} (removed)`).join(", ")
+                        : "Whole order"}
                     </td>
                     <td>{c.minOrderValue > 0 ? `₹${c.minOrderValue}` : "No minimum"}</td>
                     <td>
@@ -159,6 +180,7 @@ export function CouponsClient({ coupons }: { coupons: CouponItem[] }) {
       </div>
 
       <CouponFormModal
+        scopeOptions={scopeOptions}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={() => {

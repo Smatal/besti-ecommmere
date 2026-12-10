@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { X, ShoppingBag, Truck, ShieldCheck, Award } from 'lucide-react';
+import { OfferTags } from '@/frontend/components/catalog/OfferTags';
 
 export function ProductDetailModal() {
   const { products, bundles, checkoutConfig, getProductById } = useCatalog();
@@ -224,6 +225,8 @@ export function ProductDetailModal() {
             <div className="pdp-category-tag">Bestie Cares • Clinical Dermatological Care</div>
             <h1 className="pdp-product-title">{product.name}</h1>
             <p className="pdp-product-subtitle">{product.subtitle}</p>
+
+            <OfferTags itemId={product.id} />
 
             {product.reviewsCount > 0 && (
               <div className="pdp-social-proof-line">

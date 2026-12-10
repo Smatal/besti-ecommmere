@@ -1,6 +1,6 @@
 import { prisma } from "@/backend/db/client";
 import { PaymentService } from "@/backend/services/payment.service";
-import { CheckoutConfig, FeaturedCoupon } from "@/shared/types/store.types";
+import { CheckoutConfig, FeaturedCoupon, ProductOffer } from "@/shared/types/store.types";
 
 const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   codEnabled: true,
@@ -48,12 +48,39 @@ export class StoreSettingsService {
     }
   }
 
-  static async getFeaturedCoupons(): Promise<FeaturedCoupon[]> {
+  /** Active coupons limited to particular products or kits, to show on those items. */
+  static async getProductOffers(): Promise<ProductOffer[]> {
     try {
       const now = new Date();
       const coupons = await prisma.coupon.findMany({
         where: {
           isActive: true,
+          NOT: { appliesTo: { isEmpty: true } },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: { createdAt: "asc" },
+      });
+      return coupons
+        .filter((c) => c.maxUses === null || c.currentUses < c.maxUses)
+        .map((c) => ({
+          code: c.code,
+          benefit: c.discountPercent ? `${c.discountPercent}% OFF` : `₹${c.flatDiscount || 0} OFF`,
+          minOrderValue: c.minOrderValue,
+          appliesTo: c.appliesTo,
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  static async getFeaturedCoupons(): Promise<FeaturedCoupon[]> {
+    try {
+      const now = new Date();
+      // Whole-order coupons only; product/kit offers are shown on those items instead.
+      const coupons = await prisma.coupon.findMany({
+        where: {
+          isActive: true,
+          appliesTo: { isEmpty: true },
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
         orderBy: { createdAt: "asc" },

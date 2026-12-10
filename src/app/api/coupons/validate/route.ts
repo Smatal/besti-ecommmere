@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
     const { code, items, bundles, bundleId } = couponValidateSchema.parse(body);
 
     // Same pricing as checkout, so the discount shown always matches the charge.
-    const { subtotal } = await OrderService.priceCart({ items, bundles, bundleId });
-    const result = await CouponService.validateAndCalculateDiscount(code, subtotal);
+    const { subtotal, verifiedItems } = await OrderService.priceCart({ items, bundles, bundleId });
+    const result = await CouponService.validateAndCalculateDiscount(code, subtotal, verifiedItems);
 
     if (!result.valid) {
       return NextResponse.json(apiError(result.message, "INVALID_COUPON"), { status: 400 });

@@ -3,14 +3,18 @@
 import { useState, useEffect, useTransition } from "react";
 import { adminCreateCoupon } from "@/backend/actions/admin/coupon.actions";
 import { X, Tag } from "lucide-react";
+import type { CouponScopeOptions } from "./CouponsClient";
 
 interface CouponFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  scopeOptions: CouponScopeOptions;
 }
 
-export function CouponFormModal({ isOpen, onClose, onSuccess }: CouponFormModalProps) {
+export function CouponFormModal({ isOpen, onClose, onSuccess, scopeOptions }: CouponFormModalProps) {
+  const [scope, setScope] = useState<"order" | "items">("order");
+  const [selected, setSelected] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<"percent" | "flat">("percent");
   const [discountValue, setDiscountValue] = useState("");
@@ -35,6 +39,10 @@ export function CouponFormModal({ isOpen, onClose, onSuccess }: CouponFormModalP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (scope === "items" && selected.length === 0) {
+      alert("Pick at least one product or kit, or choose Whole order.");
+      return;
+    }
     startTransition(async () => {
       const val = Number(discountValue);
       const res = await adminCreateCoupon({
@@ -45,6 +53,7 @@ export function CouponFormModal({ isOpen, onClose, onSuccess }: CouponFormModalP
         maxDiscount: maxDiscount ? Number(maxDiscount) : null,
         maxUses: maxUses ? Number(maxUses) : null,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+        appliesTo: scope === "items" ? selected : [],
       });
 
       if (res.success) {
@@ -184,6 +193,66 @@ export function CouponFormModal({ isOpen, onClose, onSuccess }: CouponFormModalP
                   disabled={isPending}
                 />
               </div>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 600, marginBottom: "4px" }}>
+                Applies To
+              </label>
+              <select
+                className="admin-select"
+                style={{ width: "100%" }}
+                value={scope}
+                onChange={(e) => setScope(e.target.value as "order" | "items")}
+                disabled={isPending}
+              >
+                <option value="order">Whole order</option>
+                <option value="items">Only selected products / kits</option>
+              </select>
+              {scope === "items" && (
+                <div
+                  style={{
+                    marginTop: "8px",
+                    maxHeight: "220px",
+                    overflowY: "auto",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    padding: "8px 10px",
+                  }}
+                >
+                  {[
+                    { title: "Products", items: scopeOptions.products },
+                    { title: "Kits", items: scopeOptions.kits },
+                  ].map((group) => (
+                    <div key={group.title} style={{ marginBottom: "6px" }}>
+                      <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", margin: "4px 0" }}>
+                        {group.title}
+                      </div>
+                      {group.items.map((o) => (
+                        <label
+                          key={o.id}
+                          style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", padding: "3px 0", cursor: "pointer" }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(o.id)}
+                            onChange={(e) =>
+                              setSelected((prev) =>
+                                e.target.checked ? [...prev, o.id] : prev.filter((id) => id !== o.id)
+                              )
+                            }
+                            disabled={isPending}
+                          />
+                          {o.name}
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+                  <p style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "4px" }}>
+                    The discount is worked out only on these items, and the offer is shown on them in the store.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
