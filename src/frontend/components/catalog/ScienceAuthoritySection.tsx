@@ -35,8 +35,8 @@ export function ScienceAuthoritySection() {
           <div className="promise-item">
             <span className="check-icon">✓</span>
             <div>
-              <h5>Key Ingredients, Clearly Listed</h5>
-              <p>Every product names its actives and supporting ingredients.</p>
+              <h5>Ingredients Explained Simply</h5>
+              <p>Every product shows what&apos;s inside and what it does for your skin or hair.</p>
             </div>
           </div>
           <div className="promise-item">

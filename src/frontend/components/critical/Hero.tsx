@@ -114,8 +114,8 @@ export function Hero() {
                 <Leaf size={18} strokeWidth={2} />
               </span>
               <div className="trust-text">
-                <strong>Clean Formulation</strong>
-                <span>0% Parabens &amp; Sulfates</span>
+                <strong>Non-Irritant</strong>
+                <span>Non-greasy, for the best results</span>
               </div>
             </div>
             <div className="trust-item">

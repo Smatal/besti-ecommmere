@@ -5,6 +5,7 @@ import { Product } from '@/shared/types/product';
 import { useCart } from '@/frontend/context/CartContext';
 import { Eye, ShoppingBag } from 'lucide-react';
 import { OfferTags } from './OfferTags';
+import { friendlyHighlights } from '@/shared/data/ingredient-glossary';
 
 interface ProductCardProps {
   product: Product;
@@ -93,11 +94,13 @@ export function ProductCard({ product }: ProductCardProps) {
         <OfferTags itemId={product.id} compact />
 
         <div className="card-benefit-tags">
-          {(product.highlights ?? []).slice(0, 3).map((h, i) => (
-            <span className="benefit-micro-tag" key={i}>
-              {h}
-            </span>
-          ))}
+          {friendlyHighlights(product.highlights ?? [])
+            .slice(0, 3)
+            .map((h, i) => (
+              <span className="benefit-micro-tag" key={i} title={h.detail}>
+                ✓ {h.benefit}
+              </span>
+            ))}
         </div>
 
         {/* Pack Toggle Selector */}

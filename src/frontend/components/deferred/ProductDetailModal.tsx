@@ -7,6 +7,7 @@ import { X, ShoppingBag, Truck, ShieldCheck, Award, Share2 } from 'lucide-react'
 import { OfferTags } from '@/frontend/components/catalog/OfferTags';
 import { ProductReviews, Stars } from './ProductReviews';
 import { KitOfferCard, PairsWellWith, suggestPairings } from './PdpUpsells';
+import { findIngredients, friendlyHighlights, splitIngredientText } from '@/shared/data/ingredient-glossary';
 
 export function ProductDetailModal() {
   const { products, bundles, checkoutConfig, getProductById } = useCatalog();
@@ -76,6 +77,11 @@ export function ProductDetailModal() {
     .map(([id]) => getProductById(id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
     .slice(0, 4);
+  // Ingredients in plain words: key ones with what they do, then the supporting ones.
+  const ingredientText = splitIngredientText(product.inci || '');
+  const keyIngredients = findIngredients(ingredientText.key || product.actives || '');
+  const keyIds = new Set(keyIngredients.map((i) => i.key));
+  const supportingIngredients = findIngredients(ingredientText.supporting).filter((i) => !keyIds.has(i.key));
   const quickPairs = suggestPairings([product.id], bundles, products, new Set([product.id]), 3);
 
   const currentPack = selectedPack[product.id] || 'single';
@@ -276,9 +282,10 @@ export function ProductDetailModal() {
 
             {/* Benefit Pill Cloud */}
             <div className="pdp-benefit-pill-cloud">
-              {(product.highlights ?? []).map((h, i) => (
-                <span className="pdp-pill" key={i}>
-                  {h}
+              {friendlyHighlights(product.highlights ?? []).map((h, i) => (
+                <span className={`pdp-pill${h.detail ? ' pdp-pill-benefit' : ''}`} key={i}>
+                  <span className="pdp-pill-benefit-text">✓ {h.benefit}</span>
+                  {h.detail && <span className="pdp-pill-detail">{h.detail}</span>}
                 </span>
               ))}
             </div>
@@ -571,54 +578,61 @@ export function ProductDetailModal() {
           </div>
         )}
 
-        {/* Below The Fold: Specifications & Application Guides */}
+        {/* Below The Fold: Benefits, How to Use, What's Inside */}
         <div style={{ marginTop: '50px' }}>
           <div className="pdp-tabs-nav">
             <button
               className={`pdp-tab-trigger ${activeTab === 'specs' ? 'active' : ''}`}
               onClick={() => setActiveTab('specs')}
             >
-              Clinical Details
+              Benefits
             </button>
             <button
               className={`pdp-tab-trigger ${activeTab === 'howTo' ? 'active' : ''}`}
               onClick={() => setActiveTab('howTo')}
             >
-              How to Apply
+              How to Use
             </button>
             <button
               className={`pdp-tab-trigger ${activeTab === 'inci' ? 'active' : ''}`}
               onClick={() => setActiveTab('inci')}
             >
-              Ingredients
+              What&apos;s Inside
             </button>
           </div>
 
           {activeTab === 'specs' && (
             <div className="pdp-tab-pane active" style={{ display: 'block' }}>
-              <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '8px' }}>
-                  Clinical Actives Overview
-                </h4>
-                <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '16px' }}>
-                  {product.description}
-                </p>
-                <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px' }}>
-                  <strong>Key Actives:</strong> {product.actives}
-                </div>
+              <div className="pdp-info-card">
+                <h4 className="pdp-info-title">Why you&apos;ll love it</h4>
+                <p className="pdp-info-text">{product.description}</p>
+                {keyIngredients.length > 0 && (
+                  <ul className="pdp-benefit-list">
+                    {keyIngredients.slice(0, 4).map((ing) => (
+                      <li key={ing.key}>
+                        <span className="pdp-benefit-check" aria-hidden>✓</span>
+                        <span>
+                          <strong>{ing.benefit}</strong>
+                          <span className="pdp-benefit-src"> with {ing.strength ? `${ing.strength} ` : ''}{ing.name}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           )}
 
           {activeTab === 'howTo' && (
             <div className="pdp-tab-pane active" style={{ display: 'block' }}>
-              <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '14px' }}>
-                  Application Protocol:
-                </h4>
-                <ol style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
+              <div className="pdp-info-card">
+                <h4 className="pdp-info-title">How to use</h4>
+                <ol className="pdp-steps">
                   {(product.howToUse ?? []).map((step, i) => (
-                    <li key={i}>{step}</li>
+                    <li key={i}>
+                      <span className="pdp-step-num">{i + 1}</span>
+                      <span>{step}</span>
+                    </li>
                   ))}
                 </ol>
               </div>
@@ -627,13 +641,36 @@ export function ProductDetailModal() {
 
           {activeTab === 'inci' && (
             <div className="pdp-tab-pane active" style={{ display: 'block' }}>
-              <div style={{ background: '#fff', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '8px' }}>
-                  Ingredients:
-                </h4>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
-                  {product.inci}
-                </p>
+              <div className="pdp-info-card">
+                <h4 className="pdp-info-title">What&apos;s inside &amp; what it does</h4>
+                {keyIngredients.length > 0 ? (
+                  <div className="pdp-ingredient-grid">
+                    {keyIngredients.map((ing) => (
+                      <div className="pdp-ingredient" key={ing.key}>
+                        <div className="pdp-ingredient-name">
+                          {ing.strength && <span className="pdp-ingredient-pct">{ing.strength}</span>}
+                          {ing.name}
+                        </div>
+                        <div className="pdp-ingredient-benefit">{ing.benefit}</div>
+                        <p className="pdp-ingredient-why">{ing.why}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="pdp-info-text">{product.inci}</p>
+                )}
+                {supportingIngredients.length > 0 && (
+                  <p className="pdp-supporting">
+                    <strong>Also with:</strong>{' '}
+                    {supportingIngredients.map((ing, i) => (
+                      <span key={ing.key}>
+                        {i > 0 && ', '}
+                        {ing.name} <span className="pdp-supporting-benefit">({ing.benefit.toLowerCase()})</span>
+                      </span>
+                    ))}
+                  </p>
+                )}
+                <p className="pdp-pack-note">The full ingredient list is printed on the pack.</p>
               </div>
             </div>
           )}
