@@ -506,6 +506,17 @@ input, select {
   width: fit-content;
 }
 
+.social-proof-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--gold-gradient);
+  color: #fff;
+}
+
 .social-proof-stars {
   color: #f59e0b;
   font-size: 1rem;

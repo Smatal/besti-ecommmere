@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import { useCart } from '@/frontend/context/CartContext';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
-import { Sun, Droplets, Sparkles, Award, Leaf, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
+import { Sun, Droplets, Sparkles, Award, Leaf, ShieldCheck, Volume2, VolumeX, Truck } from 'lucide-react';
+import { useCatalog } from '@/frontend/context/CatalogContext';
 
 export function Hero() {
   const { openPdp } = useCart();
+  const { checkoutConfig } = useCatalog();
   const [isMuted, setIsMuted] = useState(true);
 
   const toggleSound = (e: React.MouseEvent) => {
@@ -89,12 +91,14 @@ export function Hero() {
             </a>
           </div>
 
-          {/* Social Proof Bar */}
+          {/* Delivery promise (true, store-configured facts only) */}
           <div className="hero-social-proof">
-            <div className="social-proof-stars">★★★★★</div>
+            <div className="social-proof-icon" aria-hidden>
+              <Truck size={18} strokeWidth={2.2} />
+            </div>
             <div className="social-proof-text">
-              <strong>4.9 / 5.0 Rating</strong>
-              <span>Based on 10,000+ verified clinical skin routines</span>
+              <strong>{checkoutConfig.codEnabled === false ? 'Fast Delivery' : 'Cash on Delivery'}</strong>
+              <span>Free delivery on orders above ₹{checkoutConfig.freeShippingThreshold}</span>
             </div>
           </div>
 
