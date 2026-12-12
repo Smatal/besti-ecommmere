@@ -4136,3 +4136,17 @@ input, select {
   font-size: 0.78rem;
   color: var(--text-muted);
 }
+
+/* No-code offer: already in the price */
+.offer-chip-live {
+  background: #fff1e6;
+  border: 1px solid #f59e0b;
+  color: #b45309;
+}
+.offer-ticket-live {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.offer-ticket-live .offer-ticket-value {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+}

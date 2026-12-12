@@ -88,12 +88,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (saved) {
         const items = JSON.parse(saved) as CartItemModel[];
         // Older saved carts labelled kits "Curated Kit + " with no free gift after the plus.
+        // Prices come from today's catalog, so an offer that started or ended since
+        // the cart was saved shows the same total the server will charge.
         setCart(
-          items.map((item) =>
-            item.isBundle && /^Curated Kit \+\s*$/.test(item.packLabel)
-              ? { ...item, packLabel: 'Curated Kit' }
-              : item
-          )
+          items.map((saved) => {
+            const item =
+              saved.isBundle && /^Curated Kit \+\s*$/.test(saved.packLabel)
+                ? { ...saved, packLabel: 'Curated Kit' }
+                : saved;
+            if (item.isBundle) {
+              const bundle = getBundleById(item.id);
+              return bundle ? { ...item, price: bundle.price } : item;
+            }
+            const product = getProductById(item.id);
+            if (!product) return item;
+            return { ...item, price: item.packType === 'duo' ? product.duoPrice : product.singlePrice };
+          })
         );
       }
     } catch {

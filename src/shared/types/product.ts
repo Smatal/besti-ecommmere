@@ -37,6 +37,8 @@ export interface Product {
   benefits?: string[];
   specs?: Record<string, string>;
   comparison?: ProductComparison[];
+  /** A running no-code offer already taken off singlePrice/duoPrice. */
+  offer?: LiveOffer;
 }
 
 export interface BundleKit {
@@ -50,6 +52,20 @@ export interface BundleKit {
   savings: string;
   freebie: string;
   badge: string;
+  /** A running no-code offer already taken off price. */
+  offer?: LiveOffer;
+}
+
+/** A no-code offer applied to an item's price. */
+export interface LiveOffer {
+  /** e.g. "Diwali Sale" */
+  name: string;
+  /** e.g. "20% OFF" or "₹50 OFF" */
+  label: string;
+  /** Price before the offer (single pack for products). */
+  regularPrice: number;
+  /** ISO date the offer ends, if it has an end. */
+  endsAt?: string;
 }
 
 export interface CartItem {

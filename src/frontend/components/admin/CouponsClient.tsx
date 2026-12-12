@@ -23,8 +23,9 @@ interface CouponItem {
 }
 
 export interface CouponScopeOptions {
-  products: { id: string; name: string }[];
-  kits: { id: string; name: string }[];
+  /** price: regular price before any offer (single pack for products). */
+  products: { id: string; name: string; price?: number }[];
+  kits: { id: string; name: string; price?: number }[];
 }
 
 export function CouponsClient({
@@ -71,9 +72,9 @@ export function CouponsClient({
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">Marketing & Promotional Coupons</h1>
+          <h2 className="admin-page-title" style={{ fontSize: "1.15rem" }}>Coupon codes</h2>
           <p className="admin-page-subtitle">
-            Configure discount codes, redemption thresholds, and promotional campaigns.
+            Discounts a customer gets only by typing the code at checkout.
           </p>
         </div>
 

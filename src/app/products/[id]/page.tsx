@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { StorefrontView } from '@/frontend/components/StorefrontView';
 import { OpenProductOnLoad } from '@/frontend/components/catalog/OpenProductOnLoad';
 import { SanityCatalogService } from '@/backend/services/sanity.service';
+import { OfferService } from '@/backend/services/offer.service';
 
 export const revalidate = 60;
 
@@ -13,8 +14,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const product = await SanityCatalogService.getProductById(id).catch(() => null);
-  if (!product) return {};
+  const found = await SanityCatalogService.getProductById(id).catch(() => null);
+  if (!found) return {};
+  const product = OfferService.applyToProduct(found, await OfferService.getLiveOffers());
 
   const title = `${product.name} | Bestie Cares`;
   const description = `${product.subtitle}. ₹${product.singlePrice} • Cash on Delivery • Free delivery above ₹499.`;

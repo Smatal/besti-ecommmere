@@ -917,3 +917,41 @@
     gap: 10px;
   }
 }
+
+/* Automatic offer: price preview in the form */
+.offer-preview {
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.offer-preview-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 6px;
+}
+.offer-preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.offer-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8rem;
+}
+.offer-preview li s {
+  color: #94a3b8;
+}
+.offer-preview li strong {
+  color: #166534;
+}
+.offer-preview-more {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 4px;
+}

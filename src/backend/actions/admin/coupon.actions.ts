@@ -13,8 +13,8 @@ export async function adminGetCouponScopeOptions() {
     SanityCatalogService.getBundles(),
   ]);
   return {
-    products: products.map((p) => ({ id: p.id, name: p.name })),
-    kits: bundles.map((b) => ({ id: b.id, name: b.title })),
+    products: products.map((p) => ({ id: p.id, name: p.name, price: p.singlePrice })),
+    kits: bundles.map((b) => ({ id: b.id, name: b.title, price: b.price })),
   };
 }
 

@@ -6,6 +6,7 @@ import { PaymentRepository } from "@/backend/repositories/payment.repository";
 import { CouponService } from "@/backend/services/coupon.service";
 import { PaymentService } from "@/backend/services/payment.service";
 import { StoreSettingsService } from "@/backend/services/store-settings.service";
+import { OfferService } from "@/backend/services/offer.service";
 import { getEarnedGifts } from "@/shared/data/milestones";
 import { prisma } from "@/backend/db/client";
 import { OrderStatus, PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
@@ -78,11 +79,15 @@ export class OrderService {
     const names = new Map<string, string>();
     let subtotal = 0;
 
+    // No-code offers are part of the price, exactly as the store shows it.
+    const offers = await OfferService.getLiveOffers();
+
     const addStock = (productId: string, units: number) =>
       stockDeductions.set(productId, (stockDeductions.get(productId) || 0) + units);
 
     for (const item of input.items) {
-      const product = await SanityCatalogService.getProductById(item.productId);
+      const found = await SanityCatalogService.getProductById(item.productId);
+      const product = found && OfferService.applyToProduct(found, offers);
       if (!product) {
         throw new CheckoutError(
           "One of the products in your cart is no longer available. Please remove it and try again."
@@ -114,7 +119,7 @@ export class OrderService {
     }
 
     if (bundleLines.length > 0) {
-      const bundles = await SanityCatalogService.getBundles();
+      const bundles = await OfferService.applyToBundles(await SanityCatalogService.getBundles(), offers);
       for (const line of bundleLines) {
         const bundle = bundles.find((b) => b.id === line.bundleId);
         if (!bundle) {

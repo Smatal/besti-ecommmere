@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Copy, Tag } from 'lucide-react';
+import { Check, Copy, Tag, Zap } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import type { ProductOffer } from '@/shared/types/store.types';
+import type { LiveOffer } from '@/shared/types/product';
 
 interface OfferTagsProps {
   /** Product or kit id. */
@@ -12,15 +13,26 @@ interface OfferTagsProps {
   compact?: boolean;
 }
 
-/** Lists the active coupon offers that cover one product or kit. */
+const fmtEnd = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+/** The running no-code offer and the coupon offers that cover one product or kit. */
 export function OfferTags({ itemId, compact = false }: OfferTagsProps) {
-  const { getOffersFor } = useCatalog();
+  const { getOffersFor, getProductById, getBundleById } = useCatalog();
   const offers = getOffersFor(itemId);
-  if (offers.length === 0) return null;
+  const live = (getProductById(itemId) ?? getBundleById(itemId))?.offer;
+  if (offers.length === 0 && !live) return null;
 
   if (compact) {
     return (
       <div className="offer-chips">
+        {live && (
+          <span className="offer-chip offer-chip-live" title={`${live.name}: ${live.label}, already in the price`}>
+            <Zap size={12} strokeWidth={2.4} aria-hidden />
+            <strong>{live.label}</strong>
+            <span className="offer-chip-sep" aria-hidden>·</span>
+            <span>{live.name}</span>
+          </span>
+        )}
         {offers.map((o) => (
           <span key={o.code} className="offer-chip" title={`Use code ${o.code} at checkout`}>
             <Tag size={12} strokeWidth={2.4} aria-hidden />
@@ -35,9 +47,27 @@ export function OfferTags({ itemId, compact = false }: OfferTagsProps) {
 
   return (
     <div className="offer-tickets">
+      {live && <LiveOfferBanner offer={live} />}
       {offers.map((o) => (
         <OfferTicket key={o.code} offer={o} />
       ))}
+    </div>
+  );
+}
+
+function LiveOfferBanner({ offer }: { offer: LiveOffer }) {
+  return (
+    <div className="offer-ticket offer-ticket-live">
+      <div className="offer-ticket-value">
+        <Zap size={16} strokeWidth={2.2} aria-hidden />
+        <span>{offer.label}</span>
+      </div>
+      <div className="offer-ticket-body">
+        <span className="offer-ticket-text">
+          <strong>{offer.name}</strong>: already taken off the price, no code needed
+          {offer.endsAt && <> · ends {fmtEnd(offer.endsAt)}</>}
+        </span>
+      </div>
     </div>
   );
 }

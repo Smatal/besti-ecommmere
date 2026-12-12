@@ -6,6 +6,7 @@ import { CartProvider } from '@/frontend/context/CartContext';
 import { ClientModals } from '@/frontend/components/ClientModals';
 import { SanityCatalogService } from '@/backend/services/sanity.service';
 import { StoreSettingsService } from '@/backend/services/store-settings.service';
+import { OfferService } from '@/backend/services/offer.service';
 import { ReviewService } from '@/backend/services/review.service';
 import { env } from '@/backend/env';
 
@@ -53,13 +54,18 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [products, bundles, categories, checkoutConfig, featuredCoupons, productOffers] = await Promise.all([
+  const [rawProducts, rawBundles, categories, checkoutConfig, featuredCoupons, productOffers, liveOffers] = await Promise.all([
     SanityCatalogService.getProducts().then(ReviewService.withLiveRatings),
     SanityCatalogService.getBundles(),
     SanityCatalogService.getCategories(),
     StoreSettingsService.getCheckoutConfig(),
     StoreSettingsService.getFeaturedCoupons(),
     StoreSettingsService.getProductOffers(),
+    OfferService.getLiveOffers(),
+  ]);
+  const [products, bundles] = await Promise.all([
+    OfferService.applyToProducts(rawProducts, liveOffers),
+    OfferService.applyToBundles(rawBundles, liveOffers),
   ]);
 
   return (

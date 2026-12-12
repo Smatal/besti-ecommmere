@@ -68,7 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Growth & Studio",
     items: [
-      { label: "Coupons & Marketing", href: "/admin/marketing", icon: <Tag size={18} /> , managerOnly: true },
+      { label: "Offers & Coupons", href: "/admin/marketing", icon: <Tag size={18} /> , managerOnly: true },
     ],
   },
   {
