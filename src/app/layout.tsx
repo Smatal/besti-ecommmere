@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Outfit, Plus_Jakarta_Sans } from 'next/font/google';
+import { Outfit, Plus_Jakarta_Sans, Cormorant_Garamond, Great_Vibes } from 'next/font/google';
 import './globals.css';
 import { CatalogProvider } from '@/frontend/context/CatalogContext';
 import { CartProvider } from '@/frontend/context/CartContext';
@@ -25,6 +25,21 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
   variable: '--font-sans',
+  display: 'swap',
+});
+
+const cormorantGaramond = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+  display: 'swap',
+});
+
+const greatVibes = Great_Vibes({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-script',
   display: 'swap',
 });
 
@@ -69,7 +84,10 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html lang="en" className={`${outfit.variable} ${plusJakartaSans.variable}`}>
+    <html
+      lang="en"
+      className={`${outfit.variable} ${plusJakartaSans.variable} ${cormorantGaramond.variable} ${greatVibes.variable}`}
+    >
       <body>
         <CatalogProvider
           initialProducts={products}

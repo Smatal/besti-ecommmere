@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AnnouncementBar } from '@/frontend/components/critical/AnnouncementBar';
+import React, { useEffect, useState } from 'react';
 import { Header } from '@/frontend/components/critical/Header';
 import { Hero } from '@/frontend/components/critical/Hero';
 import { RoutineFinderSection } from '@/frontend/components/catalog/RoutineFinderSection';
@@ -13,12 +12,24 @@ import { TextureSpotlightSection } from '@/frontend/components/catalog/TextureSp
 import { FaqSection } from '@/frontend/components/catalog/FaqSection';
 import { Footer } from '@/frontend/components/critical/Footer';
 
+const ALLOWED_CATEGORY_FILTERS = new Set(['all', 'sunscreen', 'serums', 'serum', 'cleansers', 'haircare']);
+
 export function StorefrontView() {
   const [selectedCategory, setSelectedCategory] = useState('all');
 
+  useEffect(() => {
+    try {
+      const cat = new URLSearchParams(window.location.search).get('category');
+      if (cat && ALLOWED_CATEGORY_FILTERS.has(cat)) {
+        setSelectedCategory(cat);
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+  }, []);
+
   return (
     <>
-      <AnnouncementBar />
       <Header
         onSelectCategory={setSelectedCategory}
         activeCategory={selectedCategory}

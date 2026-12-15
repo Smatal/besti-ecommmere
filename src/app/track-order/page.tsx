@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { trackOrderAction } from '@/backend/actions/checkout.actions';
 import { OrderDetail } from '@/shared/types/order.types';
-import { AnnouncementBar } from '@/frontend/components/critical/AnnouncementBar';
 import { Header } from '@/frontend/components/critical/Header';
 import { Footer } from '@/frontend/components/critical/Footer';
 import { AlertCircle, CheckCircle2, ArrowRight, PackageCheck } from 'lucide-react';
@@ -47,7 +46,6 @@ export default function TrackOrderPage() {
 
   return (
     <>
-      <AnnouncementBar />
       <Header />
       <main style={{ minHeight: '65vh', padding: '60px 0', background: 'var(--bg-surface)' }}>
         <div className="container" style={{ maxWidth: '640px' }}>

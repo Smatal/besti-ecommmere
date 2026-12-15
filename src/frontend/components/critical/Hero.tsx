@@ -1,231 +1,98 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useCart } from '@/frontend/context/CartContext';
+import React from 'react';
+import { ArrowRight, ShoppingCart } from 'lucide-react';
+import { BrandMedallion } from '../common/BrandMedallion';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
-import { Sun, Droplets, Sparkles, Award, Leaf, ShieldCheck, Volume2, VolumeX, Truck } from 'lucide-react';
-import { useCatalog } from '@/frontend/context/CatalogContext';
 
 export function Hero() {
-  const { openPdp } = useCart();
-  const { checkoutConfig } = useCatalog();
-  const [isMuted, setIsMuted] = useState(true);
-
-  const toggleSound = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const video = document.getElementById('heroReelVideo') as HTMLVideoElement | null;
-    if (video) {
-      video.muted = !video.muted;
-      setIsMuted(video.muted);
-    }
+  const scrollToShop = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <section className="hero-section">
-      <div className="container hero-editorial-grid">
-        {/* Left Content Column */}
-        <div className="hero-content">
-          <div className="hero-pill">
-            <span className="hero-pill-icon"></span>
-            <span>BESTIECARES</span>
+    <section className="hero-section hero-editorial-stage" aria-label="Bestie Cares Featured Collection">
+      {/* Subtle Sunlit Rays & Studio Surface Glow */}
+      <div className="hero-sun-rays" aria-hidden="true" />
+      <div className="hero-surface-horizon" aria-hidden="true" />
+
+      <div className="hero-stage-shell">
+        {/* Left Portrait: Sunlit Skincare Model */}
+        <div className="hero-stage-left">
+          <img
+            src="/hero/hero-model.jpg"
+            alt="Glowing healthy skin — Bestie Cares skincare"
+            className="hero-model-img"
+            loading="eager"
+          />
+        </div>
+
+        {/* Center Lockup: Medallion Logo, Tagline, Headline & Primary CTA */}
+        <div className="hero-stage-center">
+          <div className="hero-medallion-frame">
+            <BrandMedallion size={172} className="hero-medallion-svg" />
           </div>
 
-          <h1 className="hero-title">
-            More Than Skincare,{' '}
-            <span className="highlight">
-              It&apos;s Bestie Care!{' '}
-              <BrandHeartIcon size={44} style={{ verticalAlign: '0.05em' }} />
+          <div className="hero-brand-tagline-block">
+            <div className="hero-tagline-divider">
+              <span className="hero-rule" aria-hidden="true" />
+              <span className="hero-tagline-copy">Love, Care, Compassion, Trust</span>
+              <span className="hero-rule" aria-hidden="true" />
+            </div>
+            <div className="hero-heart-divider" aria-hidden="true">
+              <span className="hero-rule hero-rule-short" />
+              <BrandHeartIcon size={13} />
+              <span className="hero-rule hero-rule-short" />
+            </div>
+          </div>
+
+          <h1 className="hero-mockup-title">
+            <span className="hero-title-serif">Your Skin &amp; Hair&apos;s</span>
+            <span className="hero-title-script-wrap">
+              <span className="hero-title-script">Best Friend</span>
+              <svg
+                className="hero-script-flourish"
+                viewBox="0 0 360 66"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="heroFlourishGrad" x1="12" y1="54" x2="345" y2="12" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#cf9532" />
+                    <stop offset="55%" stopColor="#aa6d17" />
+                    <stop offset="100%" stopColor="#d19837" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M12 52 C110 42, 232 37, 306 41 C312 41, 317 40, 320 38 C306 27, 301 16, 310 10 C317 5, 324 10, 327 17 C331 9, 339 5, 346 11 C354 17, 346 31, 320 39"
+                  stroke="url(#heroFlourishGrad)"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
           </h1>
 
-          <p className="hero-description">
-            <span style={{ display: 'block' }}>Your skin deserves a best friend who truly cares.</span>
-            <span style={{ display: 'block' }}>
-              Gentle, skin-conscious formulations tailored to different skin types and concerns.
-            </span>
-            <span style={{ display: 'block' }}>
-              Because every skin is unique, we help you find the care that suits you best.
-            </span>
-            <strong style={{ display: 'block', marginTop: '10px', color: 'var(--text-primary)' }}>
-              Love your skin. Surprise your bestie. Gift the care they deserve!
-            </strong>
-          </p>
-
-          {/* Key Feature Badges Row */}
-          <div className="hero-feature-tags">
-            <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
-              <Sun size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              SPF 50+ PA++++ Aqua Gel
-            </span>
-            <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
-              <Droplets size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              Ceramide Barrier Care
-            </span>
-            <span className="feature-tag" style={{ display: 'inline-flex', alignItems: 'center' }}>
-              <Sparkles size={13} strokeWidth={2.2} style={{ color: 'var(--gold-dark)', marginRight: '6px' }} />
-              2% Kojic Acid &amp; Vitamin C
-            </span>
-          </div>
-
-          <div className="hero-cta-group">
-            <a
-              href="#bestsellers"
-              className="btn btn-gold"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              Explore Bestsellers
-              <span>→</span>
-            </a>
-            <a
-              href="#routineFinder"
-              className="btn btn-outline"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('routineFinder')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              Find What Works 🎯
-            </a>
-          </div>
-
-          {/* Delivery promise (true, store-configured facts only) */}
-          <div className="hero-social-proof">
-            <div className="social-proof-icon" aria-hidden>
-              <Truck size={18} strokeWidth={2.2} />
-            </div>
-            <div className="social-proof-text">
-              <strong>{checkoutConfig.codEnabled === false ? 'Fast Delivery' : 'Cash on Delivery'}</strong>
-              <span>Free delivery on orders above ₹{checkoutConfig.freeShippingThreshold}</span>
-            </div>
-          </div>
-
-          {/* Trust Badges */}
-          <div className="hero-trust-bar">
-            <div className="trust-item">
-              <span className="trust-icon">
-                <Award size={18} strokeWidth={2} />
-              </span>
-              <div className="trust-text">
-                <strong>SPF 50+ PA++++</strong>
-                <span>UVA &amp; UVB protection</span>
-              </div>
-            </div>
-            <div className="trust-item">
-              <span className="trust-icon">
-                <Leaf size={18} strokeWidth={2} />
-              </span>
-              <div className="trust-text">
-                <strong>Non-Irritant</strong>
-                <span>Non-greasy, for the best results</span>
-              </div>
-            </div>
-            <div className="trust-item">
-              <span className="trust-icon">
-                <ShieldCheck size={18} strokeWidth={2} />
-              </span>
-              <div className="trust-text">
-                <strong>100% Cruelty Free</strong>
-                <span>Ethical &amp; compassionate</span>
-              </div>
-            </div>
-          </div>
+          <a href="#bestsellers" className="hero-shop-cta" onClick={scrollToShop}>
+            <ShoppingCart size={18} strokeWidth={2} aria-hidden="true" />
+            <span>Shop Now</span>
+            <ArrowRight size={17} strokeWidth={2.2} aria-hidden="true" />
+          </a>
         </div>
 
-        {/* Right Visual Showcase: Dual Packshot & High-Definition Video Reel */}
-        <div className="hero-stage-column">
-          <div className="hero-editorial-showcase">
-            {/* Ambient Halo Glow */}
-            <div className="stage-ambient-glow"></div>
-
-            {/* Card 1: Aqua Gel Sunscreen Flagship Card */}
-            <div
-              className="editorial-card packshot-card"
-              onClick={() => openPdp('sunscreen')}
-              title="View Aqua Gel Sunscreen SPF 50+"
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="card-glass-badge">
-                <span className="badge-star">★</span> Flagship Bestseller
-              </div>
-              <div className="card-img-wrap">
-                <img
-                  src="/client_assets/sunscreen.jpg"
-                  alt="Aqua Gel Sunscreen SPF 50+ PA++++"
-                />
-              </div>
-              <div className="hero-card-meta">
-                <div className="meta-title">Aqua Gel Sunscreen</div>
-                <div className="meta-sub">SPF 50+ PA++++ • Lightweight gel</div>
-                <div className="meta-price-row">
-                  <span className="price-val">₹499</span>
-                  <span className="price-mrp">₹599</span>
-                  <span className="view-pill">View Details →</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Live Application Video Reel Card */}
-            <div
-              className="editorial-card video-reel-card"
-              title="Watch Kojic Acid Serum Application"
-            >
-              <div className="video-live-badge">
-                <span className="live-dot"></span> In Action Demo
-              </div>
-              <div className="reel-video-wrap">
-                <video
-                  id="heroReelVideo"
-                  src="/client_assets/serum_video.mp4"
-                  className="reel-video"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                ></video>
-                <button
-                  type="button"
-                  className="reel-sound-btn"
-                  onClick={toggleSound}
-                  aria-label="Toggle Sound"
-                  title="Click to Unmute / Mute"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <span id="heroSoundIcon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {isMuted ? <VolumeX size={15} strokeWidth={2.2} /> : <Volume2 size={15} strokeWidth={2.2} />}
-                  </span>
-                </button>
-              </div>
-              <div
-                className="hero-card-meta"
-                onClick={() => openPdp('kojic')}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="meta-title">Kojic Acid Serum</div>
-                <div className="meta-sub">2% Kojic Acid • 1% Alpha Arbutin</div>
-                <div className="meta-price-row">
-                  <span className="price-val">₹599</span>
-                  <span className="price-mrp">₹749</span>
-                  <span className="view-pill">Shop Serum →</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Floating Guarantee Badge */}
-            <div className="hero-floating-guarantee">
-              <span className="guarantee-icon" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                <BrandHeartIcon size={18} />
-              </span>
-              <span className="guarantee-text">
-                Bestie Cares Promise: The right combination for your skin
-              </span>
-            </div>
-          </div>
+        {/* Right Stage: Travertine Stone Plinth & Bestie Cares Skincare Collection */}
+        <div className="hero-stage-right">
+          <img
+            src="/hero/hero-products.jpg"
+            alt="Bestie Cares collection featuring Glycolic Acid Face Wash, Aqua Gel Sunscreen SPF 50+, Tinted Sunscreen, Moisturizer Lotion, and 30 ml Face Serums"
+            className="hero-products-img"
+            loading="eager"
+          />
         </div>
       </div>
     </section>
   );
 }
-

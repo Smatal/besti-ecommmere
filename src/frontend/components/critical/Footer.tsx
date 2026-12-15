@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCart } from '@/frontend/context/CartContext';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
@@ -14,13 +15,30 @@ interface FooterProps {
 export function Footer({ onSelectCategory }: FooterProps) {
   const { closePdp } = useCart();
   const { checkoutConfig } = useCatalog();
+  const pathname = usePathname();
+  const router = useRouter();
 
   const handleCategoryClick = (cat: string) => {
     closePdp();
+    if (pathname !== '/') {
+      const search = cat && cat !== 'all' ? `?category=${encodeURIComponent(cat)}` : '';
+      router.push(`/${search}#bestsellers`);
+      return;
+    }
     if (onSelectCategory) {
       onSelectCategory(cat);
     }
     document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleRoutineFinderClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    closePdp();
+    if (pathname !== '/') {
+      router.push('/#routineFinder');
+      return;
+    }
+    document.getElementById('routineFinder')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -111,12 +129,8 @@ export function Footer({ onSelectCategory }: FooterProps) {
             <ul className="footer-links">
               <li>
                 <a
-                  href="#routineFinder"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    closePdp();
-                    document.getElementById('routineFinder')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  href="/#routineFinder"
+                  onClick={handleRoutineFinderClick}
                 >
                   Custom Routine Finder
                 </a>

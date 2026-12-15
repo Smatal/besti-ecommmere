@@ -2,9 +2,12 @@ import React from 'react';
 
 export function ScienceAuthoritySection() {
   return (
-    <section className="section-padding authority-section">
+    <section className="section-padding authority-section" id="about-us">
       <div className="container authority-grid">
         <div className="authority-text-col">
+          <span className="section-subhead" style={{ marginBottom: '12px' }}>
+            About Bestie Cares
+          </span>
           <div className="quote-symbol">“</div>
           <p className="authority-quote">
             At BestieCares, we don&apos;t believe in <strong>one-size-fits-all skincare</strong>. We
