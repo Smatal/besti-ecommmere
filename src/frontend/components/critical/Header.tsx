@@ -35,9 +35,14 @@ export function Header({ onFilter }: HeaderProps) {
   const isHome = pathname === '/' || pathname.startsWith('/products/');
   const concerns = useMemo(() => groupByConcern(products), [products]);
 
+  // Re-rendered once after hydration so the overlay class is applied from the client's
+  // own state, whatever the server HTML carried.
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
     const onScroll = () => setAtTop(window.scrollY < 24);
     onScroll();
+    setMounted(true);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -99,9 +104,10 @@ export function Header({ onFilter }: HeaderProps) {
   }, [query, products, bundles]);
 
   const overlay = isHome && atTop && !menu && !searchOpen && !mobileOpen;
+  const headerClass = `site-header${overlay ? ' is-overlay' : ''}${mounted ? ' is-mounted' : ''}`;
 
   return (
-    <header className={`site-header${overlay ? ' is-overlay' : ''}`} ref={headerRef}>
+    <header className={headerClass} ref={headerRef}>
       <div className="header-inner">
         {/* Left: navigation */}
         <nav className="main-nav" aria-label="Main navigation">
