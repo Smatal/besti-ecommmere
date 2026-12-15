@@ -1,0 +1,92 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Plus, X } from 'lucide-react';
+import { useCatalog } from '@/frontend/context/CatalogContext';
+import { useCart } from '@/frontend/context/CartContext';
+
+/**
+ * Where each product sits on /hero/hero-products.jpg, as a percentage of its width and
+ * height. A marker is only drawn when the product is in the catalog.
+ */
+const HOTSPOTS: { id: string; x: number; y: number }[] = [
+  { id: 'glycolic', x: 42, y: 40 },
+  { id: 'sunscreen', x: 57, y: 38 },
+  { id: 'tinted', x: 72.5, y: 42 },
+  { id: 'lotion', x: 88.5, y: 40 },
+  { id: 'niacinamide', x: 46.5, y: 74 },
+  { id: 'vitaminc', x: 55.5, y: 74 },
+  { id: 'kojic', x: 64.5, y: 74 },
+  { id: 'collagen', x: 73.5, y: 74 },
+  { id: 'antiacne', x: 82.5, y: 74 },
+];
+
+export function BestsellersBanner() {
+  const { getProductById } = useCatalog();
+  const { openPdp } = useCart();
+  const [open, setOpen] = useState<string | null>(null);
+
+  const spots = HOTSPOTS.map((h) => ({ ...h, product: getProductById(h.id) })).filter((h) => h.product);
+  if (spots.length === 0) return null;
+
+  return (
+    <section className="spots" aria-label="Bestsellers">
+      <div className="spots-grid">
+        <div className="spots-copy">
+          <h2 className="sec-title">Bestsellers</h2>
+          <p>
+            Face washes, serums, sunscreens and moisturisers for Indian skin. Tap a product to see what it does and
+            what it costs.
+          </p>
+          <a
+            href="#shop"
+            className="btn btn-light"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            Shop now
+          </a>
+        </div>
+
+        <div className="spots-stage" onClick={() => setOpen(null)} role="presentation">
+          <img src="/hero/hero-products.jpg" alt="The Bestie Cares collection" loading="lazy" />
+          {spots.map(({ id, x, y, product }) => {
+            const p = product!;
+            const isOpen = open === id;
+            const flip = x > 60;
+            return (
+              <div className={`spot${isOpen ? ' is-open' : ''}${flip ? ' is-flipped' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} key={id}>
+                <button
+                  type="button"
+                  className="spot-dot"
+                  aria-label={isOpen ? `Close ${p.name}` : `Show ${p.name}`}
+                  aria-expanded={isOpen}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(isOpen ? null : id);
+                  }}
+                >
+                  {isOpen ? <X size={14} strokeWidth={2} /> : <Plus size={14} strokeWidth={2} />}
+                </button>
+                {isOpen && (
+                  <div className="spot-card" onClick={(e) => e.stopPropagation()} role="presentation">
+                    <img src={p.image} alt="" />
+                    <div className="spot-card-info">
+                      <strong>{p.name}</strong>
+                      <span>₹{p.singlePrice.toLocaleString('en-IN')}</span>
+                    </div>
+                    <button type="button" className="btn btn-dark btn-xs" onClick={() => openPdp(p.id)}>
+                      View
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

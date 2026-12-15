@@ -37,6 +37,10 @@ export interface Product {
   benefits?: string[];
   specs?: Record<string, string>;
   comparison?: ProductComparison[];
+  /** Home page slider: whether to feature it, its position, and a picture used only there. */
+  showOnHome?: boolean | null;
+  homeOrder?: number | null;
+  homeImage?: string | null;
   /** A running no-code offer already taken off singlePrice/duoPrice. */
   offer?: LiveOffer;
 }
@@ -52,6 +56,10 @@ export interface BundleKit {
   savings: string;
   freebie: string;
   badge: string;
+  /** Home page slider: whether to feature it, its position, and a picture used only there. */
+  showOnHome?: boolean | null;
+  homeOrder?: number | null;
+  homeImage?: string | null;
   /** A running no-code offer already taken off price. */
   offer?: LiveOffer;
 }

@@ -11,6 +11,7 @@ export const product = defineType({
     { name: "howTo", title: "How To Use" },
     { name: "comparison", title: "Clinical Specs & Comparison" },
     { name: "faqs", title: "FAQs" },
+    { name: "home", title: "Home Page Slider" },
   ],
   fields: [
     // --- GENERAL ---
@@ -158,6 +159,31 @@ export const product = defineType({
       type: "string",
       group: "general",
       description: "Hex code e.g. '#0d7377'",
+    }),
+
+
+    // --- HOME PAGE SLIDER ---
+    defineField({
+      name: "showOnHome",
+      title: "Show on home page slider",
+      type: "boolean",
+      group: "home",
+      initialValue: false,
+    }),
+    defineField({
+      name: "homeOrder",
+      title: "Slider position",
+      type: "number",
+      group: "home",
+      description: "Lower numbers come first.",
+    }),
+    defineField({
+      name: "homeImage",
+      title: "Home slider image",
+      type: "image",
+      group: "home",
+      options: { hotspot: true },
+      description: "Wide picture used only on the home page slider. The product page keeps its own image. Without one, the product image is used.",
     }),
 
     // --- PRICING ---

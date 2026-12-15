@@ -5,6 +5,8 @@ export interface CheckoutConfig {
   standardShippingFee: number;
   supportEmail: string;
   supportPhone: string;
+  /** Home page hero picture; a URL or a path under /public. Set in Admin → Settings. */
+  heroImageUrl: string;
 }
 
 export interface FeaturedCoupon {

@@ -29,20 +29,12 @@ export function FaqSection() {
   };
 
   return (
-    <section
-      className="section-padding"
-      style={{ background: 'var(--bg-card)', borderTop: '1px solid var(--border-light)' }}
-      id="faq"
-    >
-      <div className="container" style={{ maxWidth: '860px' }}>
-        <div className="section-header">
-          <span className="section-subhead">Got Questions? We&apos;ve Got Answers.</span>
-          <h2 className="section-title">Frequently Asked Questions</h2>
-          <p className="section-description">
-            Everything you need to know about our active percentages, certifications, and delivery.
-          </p>
+    <section className="faq" id="faq">
+      <div className="container faq-inner">
+        <div className="sec-head">
+          <h2 className="sec-title">Questions, answered</h2>
+          <p className="sec-intro">Choosing products, combining actives, delivery and Cash on Delivery.</p>
         </div>
-
         <div className="faq-list">
           {FAQS.map((item, index) => {
             const isOpen = openIndex === index;

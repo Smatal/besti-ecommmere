@@ -5,7 +5,8 @@ import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { X, ShoppingBag, Truck, ShieldCheck, Award, Share2 } from 'lucide-react';
 import { OfferTags } from '@/frontend/components/catalog/OfferTags';
-import { ProductReviews, Stars } from './ProductReviews';
+import { ProductReviews } from './ProductReviews';
+import { Stars } from '../common/Stars';
 import { KitOfferCard, PairsWellWith, suggestPairings } from './PdpUpsells';
 import { findIngredients, friendlyHighlights, splitIngredientText } from '@/shared/data/ingredient-glossary';
 
@@ -334,7 +335,7 @@ export function ProductDetailModal() {
                 <div className="bundle-card-badge">RECOMMENDED DUO VALUE</div>
                 <div className="bundle-card-header">
                   <div>
-                    <strong style={{ color: 'var(--gold-dark)' }}>Pack of 2 (Duo Deal)</strong>
+                    <strong style={{ color: 'var(--ink-soft)' }}>Pack of 2 (Duo Deal)</strong>
                     <span style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 700, display: 'block' }}>
                       {duoSavingsPct > 0 ? `SAVE ${duoSavingsPct}% • ` : ''}₹{Math.round(product.duoPrice / 2)}/each
                     </span>
@@ -369,7 +370,7 @@ export function ProductDetailModal() {
             {/* Primary Actions */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '20px' }}>
               <button
-                className="btn btn-gold"
+                className="btn btn-dark"
                 style={{
                   padding: '16px',
                   fontSize: '1.05rem',
@@ -395,7 +396,7 @@ export function ProductDetailModal() {
                 }}
                 onClick={handleBuyNow}
               >
-                <Truck size={17} strokeWidth={2.2} style={{ color: 'var(--gold-light)' }} />
+                <Truck size={17} strokeWidth={2.2} style={{ color: 'var(--lilac)' }} />
                 <span>
                   {checkoutConfig.razorpayEnabled
                     ? 'Buy Now with Instant Checkout'
@@ -444,13 +445,13 @@ export function ProductDetailModal() {
             {/* Trust Badges */}
             <div className="pdp-trust-row" style={{ marginTop: '16px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
-                <Truck size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+                <Truck size={17} strokeWidth={2} style={{ color: 'var(--ink-soft)' }} />
                 <span>
                   <strong>Free Shipping</strong> on ₹{checkoutConfig.freeShippingThreshold}+
                 </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
-                <ShieldCheck size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+                <ShieldCheck size={17} strokeWidth={2} style={{ color: 'var(--ink-soft)' }} />
                 <span>
                   {checkoutConfig.razorpayEnabled ? (
                     <><strong>100% Safe Checkout</strong> via UPI / Cards</>
@@ -460,7 +461,7 @@ export function ProductDetailModal() {
                 </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', textAlign: 'center' }}>
-                <Award size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+                <Award size={17} strokeWidth={2} style={{ color: 'var(--ink-soft)' }} />
                 <span><strong>Dermatologist Formulated</strong></span>
               </div>
             </div>
@@ -521,7 +522,7 @@ export function ProductDetailModal() {
                       </div>
                       <button
                         type="button"
-                        className="btn btn-gold"
+                        className="btn btn-dark"
                         style={{ padding: '5px 10px', fontSize: '0.75rem' }}
                         onClick={() => addToCart(p.id)}
                       >
@@ -566,7 +567,7 @@ export function ProductDetailModal() {
                   </span>
                   <button
                     type="button"
-                    className="btn btn-gold"
+                    className="btn btn-dark"
                     style={{ padding: '8px 14px', fontSize: '0.8rem' }}
                     onClick={() => addBundleToCart(kit.id)}
                   >

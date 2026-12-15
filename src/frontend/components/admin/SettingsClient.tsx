@@ -23,6 +23,7 @@ const GROUP_TITLES: Record<string, string> = {
   general: "Store Contact Details",
   shipping: "Delivery Charges",
   payments: "Payment Methods",
+  storefront: "Home Page",
 };
 
 export function SettingsClient({ settings: allSettings }: { settings: SettingItem[] }) {

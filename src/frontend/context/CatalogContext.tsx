@@ -11,6 +11,7 @@ const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   standardShippingFee: 50,
   supportEmail: 'care@besticares.com',
   supportPhone: '+91 98765 43210',
+  heroImageUrl: '/hero/hero-lineup-wide.jpg',
 };
 
 export interface CatalogContextValue {

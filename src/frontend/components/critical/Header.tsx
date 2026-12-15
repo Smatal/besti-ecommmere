@@ -3,49 +3,55 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { ChevronDown, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '@/frontend/context/CartContext';
 import { useCatalog } from '@/frontend/context/CatalogContext';
-import { BrandMedallion } from '../common/BrandMedallion';
-import { ChevronDown, Menu, Search, ShoppingCart, User, X } from 'lucide-react';
+import { BrandWordmark } from '../common/BrandWordmark';
+import { groupByConcern } from '@/frontend/lib/concerns';
+import { ALL_PRODUCTS, filterToSearch, type ShopFilter } from '@/frontend/lib/filters';
 
 interface HeaderProps {
-  onSelectCategory?: (category: string) => void;
-  activeCategory?: string;
+  /** Narrows the shop grid; only the home page passes this. */
+  onFilter?: (filter: ShopFilter) => void;
 }
 
-const CONCERN_ITEMS = [
-  { label: 'Sun Protection (SPF 50+)', category: 'sunscreen', targetId: 'bestsellers' },
-  { label: 'Serums: Glow, Acne & Firming', category: 'serums', targetId: 'bestsellers' },
-  { label: 'Cleansers & Barrier Lotion', category: 'cleansers', targetId: 'bestsellers' },
-  { label: 'Scalp & Hair Care', category: 'haircare', targetId: 'bestsellers' },
-  { label: 'All Skin & Hair Concerns', category: 'all', targetId: 'concerns' },
-  { label: 'Build Your Routine', category: undefined, targetId: 'routineFinder' },
-] as const;
+type Menu = 'shop' | 'concerns' | null;
 
-export function Header({ onSelectCategory, activeCategory = 'all' }: HeaderProps) {
+export function Header({ onFilter }: HeaderProps) {
   const { cartCount, openCart, closePdp, activePdpId, openPdp } = useCart();
-  const { products, bundles } = useCatalog();
+  const { products, bundles, categories, checkoutConfig } = useCatalog();
   const pathname = usePathname();
   const router = useRouter();
 
-  const [concernsOpen, setConcernsOpen] = useState(false);
+  const [menu, setMenu] = useState<Menu>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [atTop, setAtTop] = useState(true);
 
   const headerRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const isHome = pathname === '/' || pathname.startsWith('/products/');
+  const concerns = useMemo(() => groupByConcern(products), [products]);
+
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY < 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setConcernsOpen(false);
+        setMenu(null);
         setSearchOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setConcernsOpen(false);
+        setMenu(null);
         setSearchOpen(false);
         setMobileOpen(false);
       }
@@ -59,74 +65,146 @@ export function Header({ onSelectCategory, activeCategory = 'all' }: HeaderProps
   }, []);
 
   useEffect(() => {
-    if (searchOpen) {
-      setTimeout(() => searchInputRef.current?.focus(), 40);
-    }
+    if (searchOpen) setTimeout(() => searchInputRef.current?.focus(), 40);
   }, [searchOpen]);
 
-  const navigateSection = (cat?: string, targetId?: string) => {
-    setConcernsOpen(false);
+  const closeAll = () => {
+    setMenu(null);
     setMobileOpen(false);
     setSearchOpen(false);
+  };
 
-    if (activePdpId) {
-      closePdp();
-    }
+  /** Goes to a section of the home page, optionally narrowing the shop grid first. */
+  const goTo = (targetId: string, filter?: ShopFilter) => {
+    closeAll();
+    if (activePdpId) closePdp();
 
     if (pathname !== '/') {
-      const search = cat && cat !== 'all' ? `?category=${encodeURIComponent(cat)}` : '';
-      const hash = targetId ? `#${targetId}` : '';
-      router.push(`/${search}${hash}`);
+      router.push(`/${filter ? filterToSearch(filter) : ''}#${targetId}`);
       return;
     }
-
-    if (onSelectCategory && cat) {
-      onSelectCategory(cat);
-    }
-
-    if (targetId) {
-      setTimeout(() => {
-        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
+    if (filter && onFilter) onFilter(filter);
+    setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' }), 60);
   };
 
   const searchResults = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      return {
-        products: products.slice(0, 5),
-        bundles: bundles.slice(0, 2),
-      };
-    }
-
+    if (!trimmed) return { products: products.slice(0, 5), bundles: bundles.slice(0, 2) };
     return {
       products: products
-        .filter((p) =>
-          `${p.name} ${p.subtitle} ${p.actives} ${p.categoryName} ${p.concern}`
-            .toLowerCase()
-            .includes(trimmed)
-        )
+        .filter((p) => `${p.name} ${p.subtitle} ${p.actives} ${p.categoryName} ${p.concern}`.toLowerCase().includes(trimmed))
         .slice(0, 6),
-      bundles: bundles
-        .filter((b) =>
-          `${b.title} ${b.subtitle} ${b.itemNames}`.toLowerCase().includes(trimmed)
-        )
-        .slice(0, 3),
+      bundles: bundles.filter((b) => `${b.title} ${b.subtitle} ${b.itemNames}`.toLowerCase().includes(trimmed)).slice(0, 3),
     };
   }, [query, products, bundles]);
 
+  const overlay = isHome && atTop && !menu && !searchOpen && !mobileOpen;
+
   return (
-    <header className="site-header" ref={headerRef}>
-      <div className="container header-inner">
-        {/* Left Circular Medallion Logo */}
+    <header className={`site-header${overlay ? ' is-overlay' : ''}`} ref={headerRef}>
+      <div className="header-inner">
+        {/* Left: navigation */}
+        <nav className="main-nav" aria-label="Main navigation">
+          <div className="nav-item">
+            <button
+              type="button"
+              className="nav-link"
+              aria-expanded={menu === 'shop'}
+              aria-haspopup="menu"
+              onClick={() => {
+                setSearchOpen(false);
+                setMenu((m) => (m === 'shop' ? null : 'shop'));
+              }}
+            >
+              Shop
+              <ChevronDown size={14} strokeWidth={2} className={`nav-chevron${menu === 'shop' ? ' is-open' : ''}`} aria-hidden />
+            </button>
+            {menu === 'shop' && (
+              <div className="nav-menu" role="menu">
+                <button type="button" role="menuitem" className="nav-menu-item" onClick={() => goTo('shop', ALL_PRODUCTS)}>
+                  All products
+                </button>
+                {categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="menuitem"
+                    className="nav-menu-item"
+                    onClick={() => goTo('shop', { kind: 'category', id: c.id })}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+                <button type="button" role="menuitem" className="nav-menu-item" onClick={() => goTo('kits')}>
+                  Routine kits
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="nav-item">
+            <button
+              type="button"
+              className="nav-link"
+              aria-expanded={menu === 'concerns'}
+              aria-haspopup="menu"
+              onClick={() => {
+                setSearchOpen(false);
+                setMenu((m) => (m === 'concerns' ? null : 'concerns'));
+              }}
+            >
+              Concerns
+              <ChevronDown size={14} strokeWidth={2} className={`nav-chevron${menu === 'concerns' ? ' is-open' : ''}`} aria-hidden />
+            </button>
+            {menu === 'concerns' && (
+              <div className="nav-menu" role="menu">
+                {concerns.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    role="menuitem"
+                    className="nav-menu-item"
+                    onClick={() => goTo('shop', { kind: 'concern', id: g.id })}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+                <button type="button" role="menuitem" className="nav-menu-item" onClick={() => goTo('routineFinder')}>
+                  Build my routine
+                </button>
+              </div>
+            )}
+          </div>
+
+          <a
+            href="/#kits"
+            className="nav-link"
+            onClick={(e) => {
+              e.preventDefault();
+              goTo('kits');
+            }}
+          >
+            Kits
+          </a>
+          <a
+            href="/#about"
+            className="nav-link"
+            onClick={(e) => {
+              e.preventDefault();
+              goTo('about');
+            }}
+          >
+            About
+          </a>
+        </nav>
+
+        {/* Centre: wordmark */}
         <Link
           href="/"
-          className="header-brand-badge"
-          aria-label="Bestie Cares Home"
+          className="header-logo"
+          aria-label="Bestie Cares home"
           onClick={(e) => {
-            setConcernsOpen(false);
-            setMobileOpen(false);
+            closeAll();
             if (pathname === '/') {
               e.preventDefault();
               if (activePdpId) closePdp();
@@ -134,185 +212,85 @@ export function Header({ onSelectCategory, activeCategory = 'all' }: HeaderProps
             }
           }}
         >
-          <BrandMedallion size={46} compact className="header-medallion-svg" />
-          <span className="sr-only">Bestie Cares</span>
+          <BrandWordmark />
         </Link>
 
-        {/* Center Desktop Navigation */}
-        <nav className="main-nav" aria-label="Main Navigation">
-          <a
-            href="/#bestsellers"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateSection('all', 'bestsellers');
-            }}
-          >
-            Shop
-          </a>
-
-          <a
-            href="/#about-us"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateSection(undefined, 'about-us');
-            }}
-          >
-            About Us
-          </a>
-
-          <div className="nav-dropdown-wrap">
-            <button
-              type="button"
-              className="nav-link nav-dropdown-trigger"
-              aria-expanded={concernsOpen}
-              aria-haspopup="menu"
-              onClick={() => {
-                setSearchOpen(false);
-                setConcernsOpen((prev) => !prev);
-              }}
-            >
-              <span>Skin &amp; Hair Concerns</span>
-              <ChevronDown
-                size={15}
-                strokeWidth={2.2}
-                className={`nav-chevron ${concernsOpen ? 'is-open' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {concernsOpen && (
-              <div className="nav-concerns-menu" role="menu">
-                {CONCERN_ITEMS.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    role="menuitem"
-                    className="nav-concerns-item"
-                    onClick={() => navigateSection(item.category, item.targetId)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <a
-            href="/#bundles"
-            className="nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateSection('all', 'bundles');
-            }}
-          >
-            Combos &amp; Offers
-          </a>
-        </nav>
-
-        {/* Right Action Utilities */}
+        {/* Right: utilities */}
         <div className="header-actions">
+          <a href={`mailto:${checkoutConfig.supportEmail}`} className="nav-link header-contact">
+            Contact
+          </a>
           <button
             type="button"
-            className={`header-icon-btn ${searchOpen ? 'is-active' : ''}`}
+            className={`header-icon-btn${searchOpen ? ' is-active' : ''}`}
             onClick={() => {
-              setConcernsOpen(false);
+              setMenu(null);
               setMobileOpen(false);
-              setSearchOpen((prev) => !prev);
+              setSearchOpen((v) => !v);
             }}
-            aria-label="Search Products"
+            aria-label="Search products"
             aria-expanded={searchOpen}
-            title="Search Formulations"
           >
-            <Search size={20} strokeWidth={1.85} />
+            <Search size={19} strokeWidth={1.7} />
           </button>
-
-          <Link
-            href="/track-order"
-            className="header-icon-btn"
-            aria-label="Track Order"
-            title="Track Your Order"
-            onClick={() => {
-              setConcernsOpen(false);
-              setSearchOpen(false);
-              setMobileOpen(false);
-            }}
-          >
-            <User size={20} strokeWidth={1.85} />
+          <Link href="/track-order" className="header-icon-btn" aria-label="Track your order" onClick={closeAll}>
+            <User size={19} strokeWidth={1.7} />
           </Link>
-
           <button
             type="button"
             className="header-icon-btn header-cart-btn"
-            id="cartToggleBtn"
             onClick={() => {
-              setConcernsOpen(false);
-              setSearchOpen(false);
-              setMobileOpen(false);
+              closeAll();
               openCart();
             }}
-            aria-label="Open Shopping Cart"
-            title="Shopping Bag"
+            aria-label={`Open cart, ${cartCount} items`}
           >
-            <ShoppingCart size={20} strokeWidth={1.85} />
-            <span className="cart-count" id="cartCountBadge">
-              {cartCount}
-            </span>
+            <ShoppingBag size={19} strokeWidth={1.7} />
+            {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </button>
-
           <button
             type="button"
             className="header-icon-btn mobile-menu-toggle"
-            aria-label={mobileOpen ? 'Close Menu' : 'Open Menu'}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
             onClick={() => {
               setSearchOpen(false);
-              setConcernsOpen(false);
-              setMobileOpen((prev) => !prev);
+              setMenu(null);
+              setMobileOpen((v) => !v);
             }}
           >
-            {mobileOpen ? <X size={21} strokeWidth={2} /> : <Menu size={21} strokeWidth={2} />}
+            {mobileOpen ? <X size={21} strokeWidth={1.8} /> : <Menu size={21} strokeWidth={1.8} />}
           </button>
         </div>
       </div>
 
-      {/* Expandable Live Product Search Bar */}
       {searchOpen && (
-        <div className="header-search-panel">
+        <div className="header-panel header-search-panel">
           <div className="container">
             <div className="header-search-box">
-              <Search size={18} strokeWidth={2} className="header-search-icon" aria-hidden="true" />
+              <Search size={18} strokeWidth={1.8} className="header-search-icon" aria-hidden />
               <input
                 ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search sunscreen, vitamin c, kojic serum, hair care..."
+                placeholder="Search sunscreen, vitamin C, kojic acid, hair care…"
                 className="header-search-input"
-                aria-label="Search skincare and haircare products"
+                aria-label="Search products"
               />
-              <button
-                type="button"
-                className="header-search-close"
-                onClick={() => setSearchOpen(false)}
-                aria-label="Close Search"
-              >
-                <X size={18} strokeWidth={2} />
+              <button type="button" className="header-search-close" onClick={() => setSearchOpen(false)} aria-label="Close search">
+                <X size={18} strokeWidth={1.8} />
               </button>
             </div>
 
             <div className="header-search-results">
               {searchResults.products.length === 0 && searchResults.bundles.length === 0 ? (
                 <div className="header-search-empty">
-                  No formulations matched &ldquo;{query}&rdquo;. Try searching ingredients or try our{' '}
-                  <button
-                    type="button"
-                    className="header-search-finder-link"
-                    onClick={() => navigateSection(undefined, 'routineFinder')}
-                  >
-                    Routine Finder →
+                  Nothing matched &ldquo;{query}&rdquo;. Try an ingredient, or{' '}
+                  <button type="button" className="text-link" onClick={() => goTo('routineFinder')}>
+                    build a routine
                   </button>
+                  .
                 </div>
               ) : (
                 <>
@@ -320,36 +298,28 @@ export function Header({ onSelectCategory, activeCategory = 'all' }: HeaderProps
                     <button
                       key={product.id}
                       type="button"
-                      className="header-search-result-item"
+                      className="header-search-result"
                       onClick={() => {
                         setSearchOpen(false);
-                        if (pathname === '/') {
-                          openPdp(product.id);
-                        } else {
-                          router.push(`/products/${product.id}`);
-                        }
+                        if (pathname === '/') openPdp(product.id);
+                        else router.push(`/products/${product.id}`);
                       }}
                     >
-                      <img src={product.image} alt={product.name} className="header-search-thumb" />
-                      <div className="header-search-meta">
+                      <img src={product.image} alt="" className="header-search-thumb" />
+                      <span className="header-search-meta">
                         <strong>{product.name}</strong>
                         <span>{product.subtitle}</span>
-                      </div>
+                      </span>
                       <span className="header-search-price">₹{product.singlePrice}</span>
                     </button>
                   ))}
                   {searchResults.bundles.map((bundle) => (
-                    <button
-                      key={bundle.id}
-                      type="button"
-                      className="header-search-result-item"
-                      onClick={() => navigateSection('all', 'bundles')}
-                    >
-                      <span className="header-search-kit-tag">KIT</span>
-                      <div className="header-search-meta">
+                    <button key={bundle.id} type="button" className="header-search-result" onClick={() => goTo('kits')}>
+                      <span className="header-search-kit">Kit</span>
+                      <span className="header-search-meta">
                         <strong>{bundle.title}</strong>
                         <span>{bundle.itemNames}</span>
-                      </div>
+                      </span>
                       <span className="header-search-price">₹{bundle.price}</span>
                     </button>
                   ))}
@@ -360,57 +330,40 @@ export function Header({ onSelectCategory, activeCategory = 'all' }: HeaderProps
         </div>
       )}
 
-      {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="mobile-nav-panel">
+        <div className="header-panel mobile-nav-panel">
           <div className="container mobile-nav-links">
-            <a
-              href="/#bestsellers"
-              className="mobile-nav-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSection('all', 'bestsellers');
-              }}
-            >
-              Shop All Formulations
-            </a>
-            <a
-              href="/#about-us"
-              className="mobile-nav-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSection(undefined, 'about-us');
-              }}
-            >
-              About Us
-            </a>
-            <a
-              href="/#concerns"
-              className="mobile-nav-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSection('all', 'concerns');
-              }}
-            >
-              Skin &amp; Hair Concerns
-            </a>
-            <a
-              href="/#bundles"
-              className="mobile-nav-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSection('all', 'bundles');
-              }}
-            >
-              Combos &amp; Offers
-            </a>
-            <Link
-              href="/track-order"
-              className="mobile-nav-link"
-              onClick={() => setMobileOpen(false)}
-            >
-              Track Your Order
+            <button type="button" className="mobile-nav-link" onClick={() => goTo('shop', ALL_PRODUCTS)}>
+              Shop all products
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="mobile-nav-link mobile-nav-sub"
+                onClick={() => goTo('shop', { kind: 'category', id: c.id })}
+              >
+                {c.name}
+              </button>
+            ))}
+            <button type="button" className="mobile-nav-link" onClick={() => goTo('concerns')}>
+              Shop by concern
+            </button>
+            <button type="button" className="mobile-nav-link" onClick={() => goTo('kits')}>
+              Routine kits
+            </button>
+            <button type="button" className="mobile-nav-link" onClick={() => goTo('routineFinder')}>
+              Build my routine
+            </button>
+            <button type="button" className="mobile-nav-link" onClick={() => goTo('about')}>
+              About Bestie Cares
+            </button>
+            <Link href="/track-order" className="mobile-nav-link" onClick={closeAll}>
+              Track your order
             </Link>
+            <a href={`mailto:${checkoutConfig.supportEmail}`} className="mobile-nav-link">
+              Contact us
+            </a>
           </div>
         </div>
       )}

@@ -132,10 +132,10 @@ export function CartDrawer() {
                 Explore our clinical sunscreen, glow serums, and hair care routines.
               </p>
               <button
-                className="btn btn-gold"
+                className="btn btn-dark"
                 onClick={() => {
                   closeCart();
-                  document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
+                  document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
                 <ShoppingBag size={16} strokeWidth={2.2} />

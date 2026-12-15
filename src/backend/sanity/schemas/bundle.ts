@@ -67,6 +67,25 @@ export const bundleKit = defineType({
       type: "string",
       description: "e.g. 'MOST POPULAR ROUTINE'",
     }),
+    defineField({
+      name: "showOnHome",
+      title: "Show on home page slider",
+      type: "boolean",
+      initialValue: false,
+    }),
+    defineField({
+      name: "homeOrder",
+      title: "Slider position",
+      type: "number",
+      description: "Lower numbers come first.",
+    }),
+    defineField({
+      name: "homeImage",
+      title: "Home slider image",
+      type: "image",
+      options: { hotspot: true },
+      description: "Wide picture used only on the home page slider. Without one, the first product's image is used.",
+    }),
   ],
 });
 

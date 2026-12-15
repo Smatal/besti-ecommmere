@@ -1,160 +1,111 @@
 'use client';
 
 import React from 'react';
-import { Product } from '@/shared/types/product';
+import { Eye } from 'lucide-react';
+import type { Product } from '@/shared/types/product';
 import { useCart } from '@/frontend/context/CartContext';
-import { Eye, ShoppingBag } from 'lucide-react';
 import { OfferTags } from './OfferTags';
-import { friendlyHighlights } from '@/shared/data/ingredient-glossary';
+import { Stars } from '../common/Stars';
 
 interface ProductCardProps {
   product: Product;
 }
 
+/** "HERO BESTSELLER" -> "Hero bestseller" */
+function sentence(text: string): string {
+  const t = text.trim().toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export function ProductCard({ product }: ProductCardProps) {
   const { openPdp, addToCart, selectedPack, setSelectedPackForProduct } = useCart();
 
-  const chosenPack = selectedPack[product.id] || 'single';
-  const isDuo = chosenPack === 'duo';
-  const currentPrice = isDuo ? product.duoPrice : product.singlePrice;
-  const currentMrp = isDuo ? product.duoMrp : product.singleMrp;
-  const discountPct =
-    currentMrp && currentPrice && currentMrp > currentPrice
-      ? Math.round(((currentMrp - currentPrice) / currentMrp) * 100)
-      : 0;
-
-  const duoDiscountPct =
+  const pack = selectedPack[product.id] || 'single';
+  const isDuo = pack === 'duo';
+  const price = isDuo ? product.duoPrice : product.singlePrice;
+  const mrp = isDuo ? product.duoMrp : product.singleMrp;
+  const duoSaving =
     product.duoMrp && product.duoPrice && product.duoMrp > product.duoPrice
       ? Math.round(((product.duoMrp - product.duoPrice) / product.duoMrp) * 100)
-      : product.singlePrice && product.duoPrice && product.singlePrice * 2 > product.duoPrice
-      ? Math.round(((product.singlePrice * 2 - product.duoPrice) / (product.singlePrice * 2)) * 100)
       : 0;
 
+  // A running no-code offer is shown the way a sale is; the catalog badge otherwise.
+  const badge = product.offer ? 'Sale' : product.badge ? sentence(product.badge) : '';
+
   return (
-    <article className="product-card" data-id={product.id}>
+    <article className="pcard" data-id={product.id}>
       <div
-        className="card-media-wrapper"
+        className="pcard-media"
+        style={{ '--tint': product.themeColor || '#9a9a9a' } as React.CSSProperties}
         onClick={() => openPdp(product.id)}
-        style={{ cursor: 'pointer' }}
+        role="presentation"
       >
-        <div className="badge-corner">
-          {product.badge && (
-            <span className={`badge-pill ${product.badgeType || 'badge-gold'}`}>{product.badge}</span>
-          )}
-        </div>
-        {discountPct > 0 && (
-          <div className="badge-corner-right">
-            <span className="badge-pill badge-save">SAVE {discountPct}%</span>
-          </div>
-        )}
-        <img
-          src={product.image}
-          alt={product.name}
-          className="card-image"
-          loading="lazy"
-        />
+        {badge && <span className="pcard-badge">{badge}</span>}
+        <img src={product.image} alt={product.name} className="pcard-img" loading="lazy" />
         <button
-          className="quick-view-overlay-btn"
+          type="button"
+          className="pcard-quick"
           onClick={(e) => {
             e.stopPropagation();
             openPdp(product.id);
           }}
-          aria-label={`View formulation details for ${product.name}`}
+          aria-label={`Quick view ${product.name}`}
         >
-          <span>View Formulation Details</span>
-          <span style={{ fontSize: '1rem', lineHeight: 1 }}>&rarr;</span>
+          <Eye size={15} strokeWidth={1.8} />
+          <span>Quick view</span>
         </button>
       </div>
 
-      <div className="card-body">
-        <div className="card-meta">
-          <span className="card-volume">{product.volume}</span>
-          {product.reviewsCount > 0 ? (
-            <span className="card-rating">
-              ★ {product.rating}{' '}
-              <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
-                ({product.reviewsCount})
-              </span>
-            </span>
-          ) : (
-            <span className="card-rating" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>
-              New
-            </span>
-          )}
-        </div>
-
-        <h3
-          className="card-title"
-          onClick={() => openPdp(product.id)}
-          style={{ cursor: 'pointer' }}
-        >
-          {product.name}
+      <div className="pcard-body">
+        <h3 className="pcard-name">
+          <button type="button" onClick={() => openPdp(product.id)}>
+            {product.name}
+          </button>
         </h3>
+        {product.volume && <span className="pcard-volume">{product.volume}</span>}
+
+        <div className="pcard-price">
+          <span className={`pcard-now${product.offer ? ' is-sale' : ''}`}>₹{price.toLocaleString('en-IN')}</span>
+          {mrp > price && <s className="pcard-was">₹{mrp.toLocaleString('en-IN')}</s>}
+        </div>
 
         <OfferTags itemId={product.id} compact />
 
-        <div className="card-benefit-tags">
-          {friendlyHighlights(product.highlights ?? [])
-            .slice(0, 3)
-            .map((h, i) => (
-              <span className="benefit-micro-tag" key={i} title={h.detail}>
-                ✓ {h.benefit}
-              </span>
-            ))}
-        </div>
+        {product.duoPrice > 0 && (
+          <div className="pcard-packs" role="group" aria-label="Pack size">
+            <button
+              type="button"
+              className={`pcard-pack${!isDuo ? ' is-on' : ''}`}
+              onClick={() => setSelectedPackForProduct(product.id, 'single')}
+            >
+              1 pack
+            </button>
+            <button
+              type="button"
+              className={`pcard-pack${isDuo ? ' is-on' : ''}`}
+              onClick={() => setSelectedPackForProduct(product.id, 'duo')}
+            >
+              Pack of 2{duoSaving > 0 ? ` · save ${duoSaving}%` : ''}
+            </button>
+          </div>
+        )}
 
-        {/* Pack Toggle Selector */}
-        <div className="pack-toggle-selector">
-          <button
-            type="button"
-            className={`pack-toggle-btn ${!isDuo ? 'active' : ''}`}
-            onClick={() => setSelectedPackForProduct(product.id, 'single')}
-          >
-            1 Unit • ₹{product.singlePrice}
+        <div className="pcard-foot">
+          <button type="button" className="btn btn-dark btn-sm" onClick={() => addToCart(product.id, pack)}>
+            Add to cart
           </button>
-          <button
-            type="button"
-            className={`pack-toggle-btn ${isDuo ? 'active' : ''}`}
-            onClick={() => setSelectedPackForProduct(product.id, 'duo')}
-          >
-            Pack of 2 • ₹{product.duoPrice}{' '}
-            {duoDiscountPct > 0 && (
-              <span style={{ color: '#166534', fontSize: '0.65rem' }}>(-{duoDiscountPct}%)</span>
-            )}
-          </button>
-        </div>
-
-        <div className="card-pricing-row">
-          <span className="current-price">₹{currentPrice}</span>
-          {currentMrp > currentPrice && (
-            <span className="original-price">₹{currentMrp}</span>
-          )}
-          {discountPct > 0 && (
-            <span className="discount-pill">{discountPct}% OFF</span>
-          )}
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'center' }}>
-          <button
-            className="card-cta-btn"
-            onClick={() => addToCart(product.id, chosenPack)}
-          >
-            <ShoppingBag size={16} strokeWidth={2.2} />
-            <span>Add to Cart</span>
-            <span>•</span>
-            <span>₹{currentPrice}</span>
-          </button>
-          <button
-            className="card-spec-btn"
-            onClick={() => openPdp(product.id)}
-            title="View Full Formulation Specs"
-            aria-label="View Full Formulation Specs"
-          >
-            <Eye size={18} strokeWidth={2.2} />
-          </button>
+          {product.reviewsCount > 0 ? (
+            <button
+              type="button"
+              className="pcard-rating"
+              onClick={() => openPdp(product.id)}
+              aria-label={`${product.rating} out of 5 from ${product.reviewsCount} reviews`}
+            >
+              <Stars value={product.rating} size={13} />
+            </button>
+          ) : null}
         </div>
       </div>
     </article>
   );
 }
-

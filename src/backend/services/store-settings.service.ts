@@ -9,6 +9,7 @@ const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   standardShippingFee: 50,
   supportEmail: "care@besticares.com",
   supportPhone: "+91 98765 43210",
+  heroImageUrl: "/hero/hero-lineup-wide.jpg",
 };
 
 export class StoreSettingsService {
@@ -24,6 +25,7 @@ export class StoreSettingsService {
               "standard_shipping_fee",
               "support_email",
               "support_phone",
+              "hero_image_url",
             ],
           },
         },
@@ -42,6 +44,7 @@ export class StoreSettingsService {
         standardShippingFee: Number.isFinite(standardShippingFee) ? standardShippingFee : 50,
         supportEmail: map.get("support_email") || DEFAULT_CHECKOUT_CONFIG.supportEmail,
         supportPhone: map.get("support_phone") || DEFAULT_CHECKOUT_CONFIG.supportPhone,
+        heroImageUrl: map.get("hero_image_url")?.trim() || DEFAULT_CHECKOUT_CONFIG.heroImageUrl,
       };
     } catch {
       return DEFAULT_CHECKOUT_CONFIG;

@@ -3,202 +3,122 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { Banknote, CreditCard, Smartphone } from 'lucide-react';
 import { useCart } from '@/frontend/context/CartContext';
 import { useCatalog } from '@/frontend/context/CatalogContext';
-import { BrandHeartIcon } from '../common/BrandHeartIcon';
-import { Banknote, CreditCard, Smartphone, ShieldCheck, Truck } from 'lucide-react';
+import { BrandWordmark } from '../common/BrandWordmark';
+import { ALL_PRODUCTS, filterToSearch, type ShopFilter } from '@/frontend/lib/filters';
 
 interface FooterProps {
-  onSelectCategory?: (category: string) => void;
+  onFilter?: (filter: ShopFilter) => void;
 }
 
-export function Footer({ onSelectCategory }: FooterProps) {
+export function Footer({ onFilter }: FooterProps) {
   const { closePdp } = useCart();
-  const { checkoutConfig } = useCatalog();
+  const { checkoutConfig, categories } = useCatalog();
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleCategoryClick = (cat: string) => {
+  const goTo = (targetId: string, filter?: ShopFilter) => {
     closePdp();
     if (pathname !== '/') {
-      const search = cat && cat !== 'all' ? `?category=${encodeURIComponent(cat)}` : '';
-      router.push(`/${search}#bestsellers`);
+      router.push(`/${filter ? filterToSearch(filter) : ''}#${targetId}`);
       return;
     }
-    if (onSelectCategory) {
-      onSelectCategory(cat);
-    }
-    document.getElementById('bestsellers')?.scrollIntoView({ behavior: 'smooth' });
+    if (filter && onFilter) onFilter(filter);
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleRoutineFinderClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    closePdp();
-    if (pathname !== '/') {
-      router.push('/#routineFinder');
-      return;
-    }
-    document.getElementById('routineFinder')?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const sectionLink = (label: string, targetId: string, filter?: ShopFilter) => (
+    <li>
+      <a
+        href={`/${filter ? filterToSearch(filter) : ''}#${targetId}`}
+        onClick={(e) => {
+          e.preventDefault();
+          goTo(targetId, filter);
+        }}
+      >
+        {label}
+      </a>
+    </li>
+  );
 
   return (
     <footer className="site-footer">
       <div className="container">
         <div className="footer-grid">
-          <div className="footer-col">
-            <div className="brand-logo" style={{ marginBottom: '16px' }}>
-              <div className="logo-badge" style={{ background: '#000' }}>
-                <BrandHeartIcon size={22} />
-              </div>
-              <div className="brand-text">
-                <span className="brand-title" style={{ color: '#fff' }}>
-                  Bestie Cares
-                </span>
-                <span className="brand-tagline">Love, Care, Compassion, Trust</span>
-              </div>
-            </div>
-            <p style={{ fontSize: '0.86rem', color: '#9ca3af', lineHeight: 1.6 }}>
-              Dermatologically backed skincare and scalp treatments. Formulated with clinical active
-              percentages for visible, long-lasting results.
+          <div className="footer-brand">
+            <BrandWordmark size="lg" />
+            <p>
+              More than skincare, it&rsquo;s Bestie Care. Gentle formulations matched to your skin type, sensitivity and
+              concern, so you find the care that suits you best.
             </p>
+            <p className="footer-trust">Dermatologically tested · Cruelty-free · Made in India</p>
           </div>
 
           <div className="footer-col">
-            <h4>Product Lines</h4>
+            <h4>Shop</h4>
             <ul className="footer-links">
-              <li>
-                <a
-                  href="#bestsellers"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleCategoryClick('sunscreen');
-                  }}
-                >
-                  Aqua Gel Sunscreen SPF 50+
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#bestsellers"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleCategoryClick('serum');
-                  }}
-                >
-                  Vitamin C Serum
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#bestsellers"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleCategoryClick('serum');
-                  }}
-                >
-                  Collagen Peptide Serum
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#bestsellers"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleCategoryClick('serum');
-                  }}
-                >
-                  Kojic Acid Serum
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#bestsellers"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleCategoryClick('cleansers');
-                  }}
-                >
-                  Glutathione Face Wash
-                </a>
-              </li>
+              {sectionLink('All products', 'shop', ALL_PRODUCTS)}
+              {categories.map((c) => (
+                <React.Fragment key={c.id}>{sectionLink(c.name, 'shop', { kind: 'category', id: c.id })}</React.Fragment>
+              ))}
+              {sectionLink('Routine kits', 'kits')}
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>Customer Care</h4>
+            <h4>Help</h4>
             <ul className="footer-links">
-              <li>
-                <a
-                  href="/#routineFinder"
-                  onClick={handleRoutineFinderClick}
-                >
-                  Custom Routine Finder
-                </a>
-              </li>
+              {sectionLink('Build my routine', 'routineFinder')}
+              {sectionLink('Shop by concern', 'concerns')}
               <li>
                 <Link href="/track-order" onClick={() => closePdp()}>
-                  Track Order Status
+                  Track your order
                 </Link>
               </li>
+              {sectionLink('Delivery & returns', 'faq')}
               <li>
-                <a href="#faq">Shipping &amp; Returns Policy</a>
-              </li>
-              <li>
-                <a href="#faq">Dermatologist Consultation</a>
-              </li>
-              <li>
-                <a href={`mailto:${checkoutConfig.supportEmail}`}>
-                  Contact Support ({checkoutConfig.supportEmail})
-                </a>
+                <a href={`mailto:${checkoutConfig.supportEmail}`}>Contact us</a>
               </li>
             </ul>
           </div>
 
           <div className="footer-col">
-            <h4>Safe &amp; Verified Checkout</h4>
-            <p style={{ fontSize: '0.85rem', color: '#9ca3af', marginBottom: '12px' }}>
+            <h4>Payment</h4>
+            <p className="footer-note">
               {checkoutConfig.razorpayEnabled
-                ? 'Supports all major UPI methods (Google Pay, PhonePe, Paytm), Credit/Debit Cards, and Cash on Delivery.'
-                : 'Nationwide Cash on Delivery (COD) supported — pay safely by cash or doorstep UPI scanner when your order arrives.'}
+                ? 'Pay by UPI, card or Cash on Delivery.'
+                : 'Cash on Delivery across India. Pay by cash or UPI at your door.'}
             </p>
-            <div className="footer-trust-badges">
-              <div className="footer-trust-pill" title="Cash on Delivery Supported">
-                <Banknote size={16} strokeWidth={1.8} />
-                <span>Cash on Delivery</span>
-              </div>
+            <div className="footer-pay">
+              {checkoutConfig.codEnabled && (
+                <span className="footer-pay-pill">
+                  <Banknote size={15} strokeWidth={1.8} /> Cash on Delivery
+                </span>
+              )}
               {checkoutConfig.razorpayEnabled && (
                 <>
-                  <div className="footer-trust-pill" title="Credit & Debit Cards">
-                    <CreditCard size={16} strokeWidth={1.8} />
-                    <span>Cards</span>
-                  </div>
-                  <div className="footer-trust-pill" title="Instant UPI (Google Pay, PhonePe, Paytm)">
-                    <Smartphone size={16} strokeWidth={1.8} />
-                    <span>Instant UPI</span>
-                  </div>
+                  <span className="footer-pay-pill">
+                    <Smartphone size={15} strokeWidth={1.8} /> UPI
+                  </span>
+                  <span className="footer-pay-pill">
+                    <CreditCard size={15} strokeWidth={1.8} /> Cards
+                  </span>
                 </>
               )}
-              <div className="footer-trust-pill" title="256-Bit SSL Encrypted">
-                <ShieldCheck size={16} strokeWidth={1.8} />
-                <span>256-Bit SSL</span>
-              </div>
-              <div className="footer-trust-pill" title="Tracked Express Shipping">
-                <Truck size={16} strokeWidth={1.8} />
-                <span>Tracked Shipping</span>
-              </div>
             </div>
+            <p className="footer-note">
+              Free delivery on orders above ₹{checkoutConfig.freeShippingThreshold}.
+            </p>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <div>
-            © 2026 Bestie Cares. All Rights Reserved. Formulated with Love, Care, Compassion &amp;
-            Trust.
-          </div>
-          <div>Dermatologically Tested • 100% Cruelty-Free • Made in India</div>
+          <span>© {new Date().getFullYear()} Bestie Cares. All rights reserved.</span>
+          <span>Love · Care · Compassion · Trust</span>
         </div>
       </div>
     </footer>
   );
 }
-

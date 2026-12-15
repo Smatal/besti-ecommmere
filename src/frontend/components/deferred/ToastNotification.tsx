@@ -11,7 +11,7 @@ export function ToastNotification() {
 
   return (
     <div className="toast-notification active" id="toastNotification" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-      <Sparkles size={16} strokeWidth={2.2} style={{ color: 'var(--gold-primary)', flexShrink: 0 }} />
+      <Sparkles size={16} strokeWidth={2.2} style={{ color: 'var(--lilac)', flexShrink: 0 }} />
       <span>{toastMessage}</span>
     </div>
   );

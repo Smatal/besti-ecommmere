@@ -103,7 +103,7 @@ export default function TrackOrderPage() {
                 />
                 <button
                   type="submit"
-                  className="btn btn-gold"
+                  className="btn btn-dark"
                   disabled={loading}
                   style={{
                     padding: '12px 24px',
@@ -156,7 +156,7 @@ export default function TrackOrderPage() {
               >
                 <div>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <PackageCheck size={20} style={{ color: 'var(--gold-dark)' }} />
+                    <PackageCheck size={20} style={{ color: 'var(--ink-soft)' }} />
                     <span>Order #{order.id}</span>
                   </h3>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>

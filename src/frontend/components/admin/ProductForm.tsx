@@ -26,6 +26,9 @@ interface FormState {
   badgeType: string;
   themeColor: string;
   imageAssetId: string;
+  showOnHome: boolean;
+  homeOrder: string;
+  homeImageAssetId: string;
   singlePrice: string;
   singleMrp: string;
   duoPrice: string;
@@ -59,6 +62,9 @@ function toFormState(p?: ProductForEdit): FormState {
     badgeType: str(p?.badgeType),
     themeColor: str(p?.themeColor),
     imageAssetId: str(p?.imageAssetId),
+    showOnHome: p?.showOnHome === true,
+    homeOrder: str(p?.homeOrder),
+    homeImageAssetId: str(p?.homeImageAssetId),
     singlePrice: str(p?.singlePrice || ""),
     singleMrp: str(p?.singleMrp || ""),
     duoPrice: str(p?.duoPrice || ""),
@@ -259,6 +265,7 @@ export function ProductForm({
   const router = useRouter();
   const [form, setForm] = useState<FormState>(() => toFormState(product));
   const [imagePreview, setImagePreview] = useState<string | undefined>(product?.imageUrl);
+  const [homeImagePreview, setHomeImagePreview] = useState<string | undefined>(product?.homeImageUrl);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -273,8 +280,8 @@ export function ProductForm({
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const handleImage = async (file: File | undefined) => {
-    if (!file) return;
+  /** Upload through the catalog's image endpoint; used for both the product and the home slider picture. */
+  const uploadImage = async (file: File, onDone: (assetId: string, url: string) => void) => {
     setIsUploading(true);
     setError(null);
     try {
@@ -283,13 +290,33 @@ export function ProductForm({
       const res = await fetch("/api/admin/products/image", { method: "POST", body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Image upload failed");
-      set("imageAssetId", json.assetId);
-      setImagePreview(json.url);
+      onDone(json.assetId, json.url);
     } catch (e) {
       showError(e instanceof Error ? e.message : "Image upload failed");
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleImage = (file: File | undefined) => {
+    if (!file) return;
+    void uploadImage(file, (assetId, url) => {
+      set("imageAssetId", assetId);
+      setImagePreview(url);
+    });
+  };
+
+  const handleHomeImage = (file: File | undefined) => {
+    if (!file) return;
+    void uploadImage(file, (assetId, url) => {
+      set("homeImageAssetId", assetId);
+      setHomeImagePreview(url);
+    });
+  };
+
+  const clearHomeImage = () => {
+    set("homeImageAssetId", "");
+    setHomeImagePreview(undefined);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -307,6 +334,7 @@ export function ProductForm({
       badgeType: emptyToUndefined(form.badgeType),
       rating: emptyToUndefined(form.rating),
       reviewsCount: emptyToUndefined(form.reviewsCount),
+      homeOrder: emptyToUndefined(form.homeOrder),
     } as any;
 
     startTransition(async () => {
@@ -508,6 +536,70 @@ export function ProductForm({
           <Field label="Reviews count">
             <input className="admin-input" type="number" min={0} value={form.reviewsCount} onChange={(e) => set("reviewsCount", e.target.value)} disabled={busy} />
           </Field>
+        </div>
+      </Section>
+
+      <Section title="Home page slider">
+        <div style={gridStyle(2)}>
+          <Field label="Feature on the home page" hint="Featured products rotate in the slider at the top of the home page.">
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "0.9rem", cursor: busy ? "not-allowed" : "pointer" }}>
+              <input type="checkbox" checked={form.showOnHome} onChange={(e) => set("showOnHome", e.target.checked)} disabled={busy} />
+              <span>Show this product in the home slider</span>
+            </label>
+          </Field>
+          <Field label="Slider position" hint="Lower numbers come first. Leave empty to go last.">
+            <input className="admin-input" type="number" min={0} value={form.homeOrder} onChange={(e) => set("homeOrder", e.target.value)} placeholder="e.g. 1" disabled={busy || !form.showOnHome} />
+          </Field>
+        </div>
+        <div style={{ display: "flex", gap: "20px", alignItems: "center", opacity: form.showOnHome ? 1 : 0.55 }}>
+          <div
+            style={{
+              width: "220px",
+              height: "124px",
+              borderRadius: "10px",
+              border: "1px dashed #cbd5e1",
+              background: "#f8fafc",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+              flexShrink: 0,
+            }}
+          >
+            {homeImagePreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={homeImagePreview} alt="Home slider" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <ImagePlus size={28} color="#94a3b8" />
+            )}
+          </div>
+          <div>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <label className="admin-btn admin-btn-outline" style={{ cursor: busy ? "not-allowed" : "pointer" }}>
+                {isUploading ? <Loader2 size={16} className="spin" /> : <ImagePlus size={16} />}
+                <span>{isUploading ? "Uploading..." : homeImagePreview ? "Replace slider image" : "Upload slider image"}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  style={{ display: "none" }}
+                  disabled={busy || !form.showOnHome}
+                  onChange={(e) => {
+                    handleHomeImage(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {homeImagePreview && (
+                <button type="button" className="admin-btn admin-btn-outline" onClick={clearHomeImage} disabled={busy}>
+                  <Trash2 size={16} />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+            <div style={hintStyle}>
+              Optional wide picture (about 3:2) shown only in the home slider, never on the product page. Without one, the product image is used.
+            </div>
+          </div>
         </div>
       </Section>
 

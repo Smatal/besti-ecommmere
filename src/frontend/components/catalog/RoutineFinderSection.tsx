@@ -21,9 +21,9 @@ const AREA_GROUPS: { area: 'face' | 'eye' | 'hair'; title: string; icon: React.R
 ];
 
 const SKIN_ICONS: Record<SkinType, React.ReactNode> = {
-  'dry-sensitive': <Feather size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
-  oily: <Droplets size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
-  combination: <Scale size={15} strokeWidth={2} style={{ color: 'var(--gold-dark)', flexShrink: 0 }} />,
+  'dry-sensitive': <Feather size={15} strokeWidth={2} style={{ color: 'var(--ink-soft)', flexShrink: 0 }} />,
+  oily: <Droplets size={15} strokeWidth={2} style={{ color: 'var(--ink-soft)', flexShrink: 0 }} />,
+  combination: <Scale size={15} strokeWidth={2} style={{ color: 'var(--ink-soft)', flexShrink: 0 }} />,
 };
 
 export function RoutineFinderSection() {
@@ -117,7 +117,7 @@ export function RoutineFinderSection() {
                       fontWeight: 800,
                       letterSpacing: '0.08em',
                       textTransform: 'uppercase',
-                      color: 'var(--gold-dark)',
+                      color: 'var(--ink-soft)',
                     }}
                   >
                     {group.icon}
@@ -200,7 +200,7 @@ export function RoutineFinderSection() {
                   gap: '8px',
                 }}
               >
-                <Target size={17} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+                <Target size={17} strokeWidth={2} style={{ color: 'var(--ink-soft)' }} />
                 <span>
                   {concern.label} · {skinLabel}
                 </span>
@@ -209,7 +209,7 @@ export function RoutineFinderSection() {
                 {available.length > 1 && (
                   <button
                     type="button"
-                    className="btn btn-gold"
+                    className="btn btn-dark"
                     style={{ padding: '8px 16px', fontSize: '0.82rem' }}
                     onClick={() => available.forEach((p) => addToCart(p.id))}
                   >
@@ -267,7 +267,7 @@ export function RoutineFinderSection() {
                         <span className="result-mrp">₹{p.singleMrp}</span>
                       </div>
                     </div>
-                    <button className="btn btn-gold result-add-btn" onClick={() => addToCart(p.id)}>
+                    <button className="btn btn-dark result-add-btn" onClick={() => addToCart(p.id)}>
                       + Add to Routine
                     </button>
                   </div>

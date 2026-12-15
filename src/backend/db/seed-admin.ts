@@ -22,6 +22,7 @@ async function seedAdminData() {
     { key: "store_name", value: "Bestie Cares", label: "Store Name", group: "general", description: "Public brand name" },
     { key: "store_tagline", value: "Dermatologically Formulated Skincare", label: "Store Tagline", group: "general", description: "Header tagline" },
     { key: "support_email", value: "care@besticares.com", label: "Support Email", group: "general", description: "Customer care email" },
+    { key: "hero_image_url", value: "/hero/hero-lineup-wide.jpg", label: "Home Hero Image URL", group: "storefront", description: "Picture behind the home page headline. Paste an image URL, or a path under /public such as /hero/hero-lineup-wide.jpg" },
     { key: "support_phone", value: "+91 98765 43210", label: "Support WhatsApp / Phone", group: "general", description: "Official support helpline" },
     { key: "free_shipping_threshold", value: "499", label: "Free Delivery Threshold (₹)", group: "shipping", description: "Orders at or above this amount receive free shipping" },
     { key: "standard_shipping_fee", value: "50", label: "Standard Delivery Fee (₹)", group: "shipping", description: "Fee charged when order is below threshold" },

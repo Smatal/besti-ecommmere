@@ -69,6 +69,14 @@ export const productInputSchema = z
     /** Sanity image asset id from the upload endpoint, e.g. image-abc-800x800-jpg */
     imageAssetId: optionalText,
 
+    /** Home page slider: feature it, where it sits, and a picture used only there. */
+    showOnHome: z.boolean().default(false),
+    homeOrder: z.preprocess(
+      (v) => (v === "" || v === null ? undefined : v),
+      z.coerce.number().int().min(0).optional()
+    ),
+    homeImageAssetId: optionalText,
+
     singlePrice: price("Single price"),
     singleMrp: price("Single MRP"),
     duoPrice: price("Pack of 2 price"),

@@ -2,29 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { BadgeCheck, PenLine, Star, X } from 'lucide-react';
+import { Stars } from '../common/Stars';
 import { getProductReviewsAction, submitReviewAction } from '@/backend/actions/review.actions';
 import type { PublicReview, ReviewSummary } from '@/shared/schemas/review.schema';
 
 const EMPTY_SUMMARY: ReviewSummary = { average: 0, count: 0, distribution: [0, 0, 0, 0, 0] };
 const STAR_WORDS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
-
-export function Stars({ value, size = 16 }: { value: number; size?: number }) {
-  return (
-    <span className="rv-stars" aria-label={`${value} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => {
-        const fill = Math.max(0, Math.min(1, value - (i - 1)));
-        return (
-          <span key={i} className="rv-star" style={{ width: size, height: size }}>
-            <Star size={size} className="rv-star-empty" strokeWidth={1.6} />
-            <span className="rv-star-fill" style={{ width: `${fill * 100}%` }}>
-              <Star size={size} strokeWidth={1.6} />
-            </span>
-          </span>
-        );
-      })}
-    </span>
-  );
-}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });

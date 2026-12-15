@@ -39,7 +39,10 @@ export const ALL_PRODUCTS_QUERY = groq`
     inci,
     specs,
     comparison,
-    faqs
+    faqs,
+    showOnHome,
+    homeOrder,
+    "homeImage": homeImage.asset->url
   }
 `;
 
@@ -72,7 +75,10 @@ export const PRODUCT_BY_ID_QUERY = groq`
     inci,
     specs,
     comparison,
-    faqs
+    faqs,
+    showOnHome,
+    homeOrder,
+    "homeImage": homeImage.asset->url
   }
 `;
 
@@ -88,7 +94,10 @@ export const ALL_BUNDLES_QUERY = groq`
     mrp,
     savings,
     freebie,
-    badge
+    badge,
+    showOnHome,
+    homeOrder,
+    "homeImage": homeImage.asset->url
   }
 `;
 

@@ -247,7 +247,7 @@ export function CheckoutModal() {
             </Link>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
-                className="btn btn-gold"
+                className="btn btn-dark"
                 style={{
                   flex: 1,
                   padding: '12px',
@@ -373,7 +373,7 @@ export function CheckoutModal() {
             }}
           >
             <span>Total Payable:</span>
-            <span style={{ color: 'var(--gold-dark)' }}>
+            <span style={{ color: 'var(--ink-soft)' }}>
               ₹{finalTotal.toLocaleString('en-IN')}
             </span>
           </div>
@@ -491,7 +491,7 @@ export function CheckoutModal() {
           {checkoutConfig.codEnabled && (
             <button
               type="button"
-              className="btn btn-gold"
+              className="btn btn-dark"
               disabled={isSubmitting}
               style={{
                 width: '100%',
@@ -538,7 +538,7 @@ export function CheckoutModal() {
             gap: '6px',
           }}
         >
-          <ShieldCheck size={14} strokeWidth={2} style={{ color: 'var(--gold-dark)' }} />
+          <ShieldCheck size={14} strokeWidth={2} style={{ color: 'var(--ink-soft)' }} />
           <span>Encrypted checkout • Verified doorstep delivery across India</span>
         </div>
       </div>

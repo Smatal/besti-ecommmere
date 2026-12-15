@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Outfit, Plus_Jakarta_Sans, Cormorant_Garamond, Great_Vibes } from 'next/font/google';
+import { EB_Garamond, Figtree, Great_Vibes } from 'next/font/google';
 import './globals.css';
 import { CatalogProvider } from '@/frontend/context/CatalogContext';
 import { CartProvider } from '@/frontend/context/CartContext';
@@ -14,25 +14,18 @@ export const revalidate = 60;
 
 const siteUrl = (env.NEXT_PUBLIC_APP_URL || 'https://besti-ecommmere.vercel.app').replace(/\/$/, '');
 
-const outfit = Outfit({
+const ebGaramond = EB_Garamond({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-heading',
-  display: 'swap',
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const cormorantGaramond = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['400', '500', '600'],
   style: ['normal', 'italic'],
   variable: '--font-serif',
+  display: 'swap',
+});
+
+const figtree = Figtree({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
   display: 'swap',
 });
 
@@ -86,7 +79,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${plusJakartaSans.variable} ${cormorantGaramond.variable} ${greatVibes.variable}`}
+      className={`${ebGaramond.variable} ${figtree.variable} ${greatVibes.variable}`}
     >
       <body>
         <CatalogProvider

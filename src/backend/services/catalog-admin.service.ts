@@ -9,10 +9,12 @@ export interface CategoryDoc {
   name: string;
 }
 
-export interface ProductForEdit extends Omit<ProductData, "imageAssetId"> {
+export interface ProductForEdit extends Omit<ProductData, "imageAssetId" | "homeImageAssetId"> {
   _id: string;
   imageAssetId?: string;
   imageUrl?: string;
+  homeImageAssetId?: string;
+  homeImageUrl?: string;
   currentStock: number | null;
 }
 
@@ -76,6 +78,12 @@ export class CatalogAdminService {
       specs: withKeys(data.specs),
       comparison: withKeys(data.comparison),
       faqs: withKeys(data.faqs),
+      showOnHome: data.showOnHome,
+      homeOrder: data.homeOrder,
+      // Only on the home slider; cleared when the admin removes it.
+      homeImage: data.homeImageAssetId
+        ? { _type: "image", asset: { _type: "reference", _ref: data.homeImageAssetId } }
+        : undefined,
       ...(data.imageAssetId
         ? { image: { _type: "image", asset: { _type: "reference", _ref: data.imageAssetId } } }
         : {}),
@@ -199,7 +207,10 @@ export class CatalogAdminService {
         highlights, actives, description, inci, howToUse, specs, comparison, faqs,
         "categoryId": category._ref,
         "imageAssetId": image.asset._ref,
-        "imageUrl": coalesce(image.asset->url, imageUrl)
+        "imageUrl": coalesce(image.asset->url, imageUrl),
+        showOnHome, homeOrder,
+        "homeImageAssetId": homeImage.asset._ref,
+        "homeImageUrl": homeImage.asset->url
       }`,
       { docId }
     );
@@ -223,6 +234,10 @@ export class CatalogAdminService {
       themeColor: doc.themeColor,
       imageAssetId: doc.imageAssetId,
       imageUrl: doc.imageUrl,
+      showOnHome: doc.showOnHome === true,
+      homeOrder: doc.homeOrder ?? undefined,
+      homeImageAssetId: doc.homeImageAssetId,
+      homeImageUrl: doc.homeImageUrl,
       singlePrice: doc.singlePrice ?? 0,
       singleMrp: doc.singleMrp ?? 0,
       duoPrice: doc.duoPrice ?? 0,
