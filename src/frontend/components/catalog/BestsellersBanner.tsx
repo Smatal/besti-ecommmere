@@ -10,15 +10,16 @@ import { useCart } from '@/frontend/context/CartContext';
  * height. A marker is only drawn when the product is in the catalog.
  */
 const HOTSPOTS: { id: string; x: number; y: number }[] = [
-  { id: 'glycolic', x: 42, y: 40 },
-  { id: 'sunscreen', x: 57, y: 38 },
-  { id: 'tinted', x: 72.5, y: 42 },
-  { id: 'lotion', x: 88.5, y: 40 },
-  { id: 'niacinamide', x: 46.5, y: 74 },
-  { id: 'vitaminc', x: 55.5, y: 74 },
-  { id: 'kojic', x: 64.5, y: 74 },
-  { id: 'collagen', x: 73.5, y: 74 },
-  { id: 'antiacne', x: 82.5, y: 74 },
+  // Markers sit on plain parts of each pack (caps, pumps, volume text), never on the logo.
+  { id: 'glycolic', x: 41, y: 26 },
+  { id: 'sunscreen', x: 57, y: 23 },
+  { id: 'tinted', x: 73.1, y: 28 },
+  { id: 'lotion', x: 87.4, y: 17 },
+  { id: 'niacinamide', x: 46.5, y: 84.5 },
+  { id: 'vitaminc', x: 55.4, y: 84.5 },
+  { id: 'kojic', x: 64.4, y: 84.5 },
+  { id: 'collagen', x: 73.3, y: 84.5 },
+  { id: 'antiacne', x: 82.3, y: 84.5 },
 ];
 
 export function BestsellersBanner() {
@@ -68,7 +69,7 @@ export function BestsellersBanner() {
                     setOpen(isOpen ? null : id);
                   }}
                 >
-                  {isOpen ? <X size={14} strokeWidth={2} /> : <Plus size={14} strokeWidth={2} />}
+                  {isOpen ? <X size={12} strokeWidth={2.2} /> : <Plus size={12} strokeWidth={2.2} />}
                 </button>
                 {isOpen && (
                   <div className="spot-card" onClick={(e) => e.stopPropagation()} role="presentation">
