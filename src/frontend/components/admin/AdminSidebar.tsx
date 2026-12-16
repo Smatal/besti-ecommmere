@@ -8,6 +8,7 @@ import {
   Upload,
   Layers,
   FolderTree,
+  Gift,
   ShoppingCart,
   RotateCcw,
   Users,
@@ -49,6 +50,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Excel Bulk Import", href: "/admin/products/import", icon: <Upload size={18} /> , managerOnly: true },
       { label: "Inventory Levels", href: "/admin/inventory", icon: <Layers size={18} /> },
       { label: "Categories", href: "/admin/categories", icon: <FolderTree size={18} /> , managerOnly: true },
+      { label: "Routine Kits", href: "/admin/kits", icon: <Gift size={18} />, managerOnly: true },
     ],
   },
   {
