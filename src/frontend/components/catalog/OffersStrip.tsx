@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Copy, Tag } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 
-/** Whole-order coupons that are live right now. Hidden when there are none. */
+/** Whole-order coupons that are live right now, as tap-to-copy tickets. Hidden when there are none. */
 export function OffersStrip() {
   const { featuredCoupons } = useCatalog();
   const [copied, setCopied] = useState<string | null>(null);
@@ -23,25 +23,35 @@ export function OffersStrip() {
   return (
     <section className="offers" aria-label="Offers">
       <div className="container offers-inner">
-        <span className="offers-title">
-          <Tag size={16} strokeWidth={1.8} aria-hidden /> Offers
-        </span>
+        <div className="offers-head">
+          <span className="eyebrow">Offers</span>
+          <h2 className="offers-title">Codes you can use today</h2>
+          <p className="offers-sub">Tap a code to copy it, then apply it at checkout.</p>
+        </div>
         <div className="offers-list">
           {featuredCoupons.map((c) => {
             // The label reads "CODE (10% OFF)"; keep only the benefit part.
             const benefit = c.label.replace(c.code, '').replace(/^[\s(]+|[\s)]+$/g, '');
+            const isCopied = copied === c.code;
             return (
               <button
                 key={c.code}
                 type="button"
-                className="offer-coupon"
+                className={`offer-coupon${isCopied ? ' is-copied' : ''}`}
                 onClick={() => copy(c.code)}
-                title={c.minOrderValue > 0 ? `On orders above ₹${c.minOrderValue}` : 'Use at checkout'}
+                aria-label={`Copy code ${c.code}, ${benefit}`}
               >
-                <strong>{c.code}</strong>
-                <span>{benefit}</span>
-                {c.minOrderValue > 0 && <span className="offer-coupon-min">above ₹{c.minOrderValue}</span>}
-                {copied === c.code ? <Check size={14} strokeWidth={2.4} aria-hidden /> : <Copy size={14} strokeWidth={2} aria-hidden />}
+                <span className="offer-coupon-value">{benefit}</span>
+                <span className="offer-coupon-body">
+                  <span className="offer-coupon-code">{c.code}</span>
+                  <span className="offer-coupon-min">
+                    {c.minOrderValue > 0 ? `Min. order ₹${c.minOrderValue.toLocaleString('en-IN')}` : 'On any order'}
+                  </span>
+                </span>
+                <span className="offer-coupon-copy">
+                  {isCopied ? <Check size={13} strokeWidth={2.4} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+                  {isCopied ? 'Copied' : 'Copy'}
+                </span>
               </button>
             );
           })}

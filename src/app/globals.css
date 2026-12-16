@@ -1174,33 +1174,105 @@ h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.005em; }
 .offers { background: var(--pink-soft); border-top: 1px solid rgba(0, 0, 0, 0.04); }
 
 .offers-inner {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px clamp(24px, 4vw, 56px);
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.offers-head { display: flex; flex-direction: column; gap: 6px; }
+.offers-title { font-family: var(--font-heading); font-size: 1.6rem; line-height: 1.15; color: var(--text-primary); }
+.offers-sub { font-size: 0.86rem; line-height: 1.4; color: var(--text-secondary); }
+
+.offers-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+/* A coupon ticket: dark discount stub, the code and its condition, and a copy action. */
+.offer-coupon {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 72px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1px solid rgba(27, 27, 27, 0.08);
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.offer-coupon:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgba(0, 0, 0, 0.35); }
+
+.offer-coupon::before,
+.offer-coupon::after {
+  content: '';
+  position: absolute;
+  left: 96px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pink-soft);
+  border: 1px solid rgba(27, 27, 27, 0.08);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.offer-coupon::before { top: -8px; }
+.offer-coupon::after { bottom: -8px; }
+
+.offer-coupon-value {
+  flex: 0 0 96px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  justify-content: center;
+  padding: 10px 8px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 500;
+  font-size: 0.92rem;
+  text-align: center;
+  line-height: 1.15;
 }
 
-.offers-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9rem; }
-.offers-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.offer-coupon-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 12px 10px 16px;
+  border-left: 2px dashed rgba(27, 27, 27, 0.18);
+}
 
-.offer-coupon {
+.offer-coupon-code { font-weight: 600; letter-spacing: 0.08em; font-size: 0.95rem; color: var(--text-primary); }
+.offer-coupon-min { font-size: 0.76rem; color: var(--text-muted); }
+
+.offer-coupon-copy {
+  align-self: center;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 5px;
+  margin-right: 12px;
+  padding: 7px 11px;
   border-radius: var(--radius-pill);
-  border: 1px dashed var(--ink);
-  background: #ffffff;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-  transition: background 0.15s ease;
+  border: 1px solid var(--ink);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.offer-coupon:hover { background: var(--pink); }
-.offer-coupon strong { font-weight: 600; letter-spacing: 0.05em; }
-.offer-coupon-min { color: var(--text-muted); }
+.offer-coupon:hover .offer-coupon-copy { background: var(--ink); color: #ffffff; }
+.offer-coupon.is-copied .offer-coupon-copy { background: var(--ink); color: #ffffff; }
 
 /* ==========================================================================
    KIT CARD
@@ -2518,6 +2590,7 @@ h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.005em; }
   .header-contact { display: none; }
   .cats-grid { grid-template-columns: 1fr; gap: 0; }
   .cats-preview { margin: 20px 20px 0; }
+  .offers-inner { grid-template-columns: 1fr; gap: 18px; padding-top: 28px; padding-bottom: 28px; }
   .cats-preview-img { flex-basis: 132px; }
   .cats-preview-cap { padding: 16px 18px; }
   .cats-preview-empty { display: none; }
