@@ -77,7 +77,11 @@ export function Footer({ onFilter }: FooterProps) {
                   Track your order
                 </Link>
               </li>
-              {sectionLink('Delivery & returns', 'faq')}
+              <li>
+                <Link href="/refund-policy" onClick={() => closePdp()}>
+                  Delivery &amp; returns
+                </Link>
+              </li>
               <li>
                 <a href={`mailto:${checkoutConfig.supportEmail}`}>Contact us</a>
               </li>
@@ -116,6 +120,11 @@ export function Footer({ onFilter }: FooterProps) {
 
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Bestie Cares. All rights reserved.</span>
+          <nav className="footer-legal" aria-label="Policies">
+            <Link href="/terms">Terms &amp; Conditions</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/refund-policy">Refund &amp; Cancellation</Link>
+          </nav>
           <span>Love · Care · Compassion · Trust</span>
         </div>
       </div>
