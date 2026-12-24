@@ -1,6 +1,27 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
 import { env } from "@/backend/env";
+import { PaymentMethod } from "@prisma/client";
+import { PaymentRepository, PaymentUpdateResult } from "@/backend/repositories/payment.repository";
+
+/** The Razorpay payment fields this store relies on. */
+interface RazorpayPaymentInfo {
+  id: string;
+  order_id: string;
+  status: string;
+  amount: number | string;
+  currency: string;
+  method?: string;
+}
+
+export type SettleResult =
+  | { paid: true; result: PaymentUpdateResult }
+  | { paid: false };
+
+/** Razorpay's method name ("card", "upi", "netbanking", ...) mapped to the store's enum. */
+function toPaymentMethod(method?: string): PaymentMethod {
+  return method === "card" ? PaymentMethod.CARD : PaymentMethod.UPI;
+}
 
 function safeEqualHex(expectedHex: string, actual: string): boolean {
   const expected = Buffer.from(expectedHex, "utf8");
@@ -45,6 +66,8 @@ export class PaymentService {
       currency: "INR",
       receipt: params.receipt,
       notes: params.notes,
+      // Capture at once, so a paid order never waits on a manual capture.
+      payment_capture: true,
     });
 
     return {
@@ -78,4 +101,49 @@ export class PaymentService {
     const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
     return safeEqualHex(expected, signature);
   }
+
+  /**
+   * Ask Razorpay whether a Razorpay order has a successful payment, and if so
+   * record it (capturing it first if it is only authorized). Razorpay is the
+   * source of truth, so this is safe to call from any path: after the
+   * checkout handler, when the shopper closes the payment window, or from a
+   * cleanup job.
+   */
+  static async settleFromRazorpay(razorpayOrderId: string, signature?: string): Promise<SettleResult> {
+    const razorpay = this.getRazorpayInstance();
+    if (!razorpay) throw new Error("Razorpay payment gateway is not configured.");
+
+    const list = await razorpay.orders.fetchPayments(razorpayOrderId);
+    const payments = (list.items || []) as unknown as RazorpayPaymentInfo[];
+
+    let paid = payments.find((p) => p.status === "captured");
+    if (!paid) {
+      const authorized = payments.find((p) => p.status === "authorized");
+      if (authorized) {
+        try {
+          paid = (await razorpay.payments.capture(
+            authorized.id,
+            authorized.amount,
+            authorized.currency || "INR"
+          )) as unknown as RazorpayPaymentInfo;
+        } catch {
+          // It may have been captured meanwhile (auto-capture): read it again.
+          const again = (await razorpay.payments.fetch(authorized.id)) as unknown as RazorpayPaymentInfo;
+          if (again.status === "captured") paid = again;
+        }
+      }
+    }
+    if (!paid || paid.order_id !== razorpayOrderId) return { paid: false };
+
+    const result = await PaymentRepository.markPaymentSuccess({
+      razorpayOrderId,
+      razorpayPaymentId: paid.id,
+      amountPaise: Number(paid.amount),
+      razorpaySignature: signature,
+      method: toPaymentMethod(paid.method),
+    });
+    return { paid: true, result };
+  }
+
+  static toPaymentMethod = toPaymentMethod;
 }

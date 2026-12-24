@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
         razorpayOrderId,
         razorpayPaymentId: razorpayPaymentId || "",
         amountPaise: Number(paymentEntity?.amount),
+        method: PaymentService.toPaymentMethod(paymentEntity?.method),
       });
       if (result.outcome === "amount_mismatch") {
         console.error("[Razorpay webhook] Amount mismatch for", razorpayOrderId, result);

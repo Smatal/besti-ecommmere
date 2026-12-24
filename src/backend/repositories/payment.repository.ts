@@ -34,6 +34,8 @@ export class PaymentRepository {
     razorpayPaymentId: string;
     amountPaise: number;
     razorpaySignature?: string;
+    /** The method the shopper actually used (card or UPI/other). */
+    method?: PaymentMethod;
   }): Promise<PaymentUpdateResult> {
     const payment = await prisma.payment.findUnique({
       where: { razorpayOrderId: params.razorpayOrderId },
@@ -53,12 +55,27 @@ export class PaymentRepository {
           status: PaymentStatus.PAID,
           razorpayPaymentId: params.razorpayPaymentId,
           razorpaySignature: params.razorpaySignature,
+          ...(params.method ? { method: params.method } : {}),
         },
       });
-      await tx.order.update({
+      const order = await tx.order.update({
         where: { id: payment.orderId },
-        data: { paymentStatus: PaymentStatus.PAID },
+        data: {
+          paymentStatus: PaymentStatus.PAID,
+          ...(params.method ? { paymentMethod: params.method } : {}),
+        },
       });
+      // Money arrived for an order that was already cancelled (the shopper
+      // closed the payment window, then the payment went through). Keep the
+      // payment on record and flag the order so the team refunds it.
+      if (order.status === OrderStatus.CANCELLED) {
+        const flag = `REFUND NEEDED: payment ${params.razorpayPaymentId} was received after this order was cancelled. Refund it from the Razorpay dashboard.`;
+        await tx.order.update({
+          where: { id: order.id },
+          data: { notes: order.notes ? `${order.notes}\n${flag}` : flag },
+        });
+        console.error("[Payment] Paid after cancellation, refund needed:", order.id, params.razorpayPaymentId);
+      }
       // An online order waits in PENDING until it is paid.
       await tx.order.updateMany({
         where: { id: payment.orderId, status: OrderStatus.PENDING },

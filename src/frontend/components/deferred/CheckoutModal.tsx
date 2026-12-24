@@ -4,7 +4,11 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/frontend/context/CartContext';
 import { useCatalog } from '@/frontend/context/CatalogContext';
-import { processCheckoutAction } from '@/backend/actions/checkout.actions';
+import {
+  processCheckoutAction,
+  verifyOnlinePaymentAction,
+  cancelUnpaidOnlineOrderAction,
+} from '@/backend/actions/checkout.actions';
 import {
   X,
   ShoppingBag,
@@ -14,8 +18,50 @@ import {
   Banknote,
   AlertCircle,
   Truck,
+  CreditCard,
 } from 'lucide-react';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
+
+const RAZORPAY_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
+
+interface RazorpaySuccessResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on: (event: string, handler: (response: unknown) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+let razorpayScriptPromise: Promise<boolean> | null = null;
+
+/** Load Razorpay Checkout once, only when a shopper chooses to pay online. */
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = RAZORPAY_SCRIPT_URL;
+      script.async = true;
+      script.onload = () => resolve(Boolean(window.Razorpay));
+      script.onerror = () => {
+        razorpayScriptPromise = null;
+        resolve(false);
+      };
+      document.body.appendChild(script);
+    });
+  }
+  return razorpayScriptPromise;
+}
 
 export function CheckoutModal() {
   const { checkoutConfig } = useCatalog();
@@ -43,10 +89,14 @@ export function CheckoutModal() {
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
   const [confirmedMethod, setConfirmedMethod] = useState<string>('');
   const [serverTotal, setServerTotal] = useState<number>(finalTotal);
+  const [isPaidOnline, setIsPaidOnline] = useState(false);
+  const [submittingLabel, setSubmittingLabel] = useState('');
+  const [submittingMethod, setSubmittingMethod] = useState<'COD' | 'UPI' | null>(null);
 
   const handleCloseAll = () => {
     setConfirmedOrderId(null);
     setErrorMessage(null);
+    setIsPaidOnline(false);
     closeCheckout();
   };
 
@@ -89,7 +139,89 @@ export function CheckoutModal() {
     return null;
   };
 
-  const handleConfirmOrder = async (methodName: string, methodCode: 'COD') => {
+  const showConfirmation = (orderId: string, methodName: string, total: number, paidOnline: boolean) => {
+    setConfirmedOrderId(orderId);
+    setConfirmedMethod(methodName);
+    setServerTotal(total);
+    setIsPaidOnline(paidOnline);
+    clearCart();
+  };
+
+  /**
+   * Open Razorpay Checkout for an order the server has just created. Resolves
+   * once the payment is verified, the shopper closes the window, or it fails.
+   */
+  const payWithRazorpay = (order: {
+    orderId: string;
+    totalAmount: number;
+    razorpay: { orderId: string; amount: number; currency: string; keyId: string };
+  }) =>
+    new Promise<void>((resolve) => {
+      if (!window.Razorpay) {
+        setErrorMessage('The payment window could not load. Please try again.');
+        resolve();
+        return;
+      }
+      let finished = false;
+
+      const rzp = new window.Razorpay({
+        key: order.razorpay.keyId,
+        amount: order.razorpay.amount,
+        currency: order.razorpay.currency,
+        order_id: order.razorpay.orderId,
+        name: 'Bestie Cares',
+        description: `Order #${order.orderId}`,
+        prefill: {
+          name: fullName.trim(),
+          email: email.trim() || undefined,
+          contact: mobile.replace(/\D/g, '').slice(-10),
+        },
+        notes: { orderId: order.orderId },
+        theme: { color: '#1b1b1b' },
+        modal: {
+          confirm_close: true,
+          ondismiss: async () => {
+            if (finished) return;
+            finished = true;
+            setSubmittingLabel('Cancelling unpaid order...');
+            const res = await cancelUnpaidOnlineOrderAction(order.orderId, order.razorpay.orderId).catch(
+              () => null
+            );
+            if (res?.success && res.data?.status === 'PAID') {
+              showConfirmation(order.orderId, 'Paid Online (Razorpay)', order.totalAmount, true);
+            } else {
+              setErrorMessage(
+                'Payment was not completed, so no order was placed. Your cart is saved: you can try again.'
+              );
+            }
+            resolve();
+          },
+        },
+        handler: async (response: RazorpaySuccessResponse) => {
+          finished = true;
+          setSubmittingLabel('Confirming your payment...');
+          const res = await verifyOnlinePaymentAction({
+            orderId: order.orderId,
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          }).catch(() => null);
+          if (res?.success) {
+            showConfirmation(order.orderId, 'Paid Online (Razorpay)', order.totalAmount, true);
+          } else if (!res || res.code === 'PAYMENT_PENDING') {
+            // The money may still be on its way; the webhook confirms the order then.
+            showConfirmation(order.orderId, 'Online (confirmation pending)', order.totalAmount, false);
+          } else {
+            setErrorMessage(`${res.error} (Order #${order.orderId}, Payment ${response.razorpay_payment_id})`);
+          }
+          resolve();
+        },
+      });
+      // A failed attempt keeps Razorpay's window open so the shopper can retry there.
+      rzp.open();
+    });
+
+  const handleConfirmOrder = async (methodName: string, methodCode: 'COD' | 'UPI') => {
     const validationErr = validateForm();
     if (validationErr) {
       setErrorMessage(validationErr);
@@ -98,6 +230,16 @@ export function CheckoutModal() {
 
     setIsSubmitting(true);
     setErrorMessage(null);
+    setSubmittingMethod(methodCode);
+    setSubmittingLabel(methodCode === 'COD' ? 'Confirming Your Order...' : 'Opening secure payment...');
+
+    if (methodCode !== 'COD' && !(await loadRazorpayScript())) {
+      setErrorMessage('Could not load the payment gateway. Check your connection, or choose Cash on Delivery.');
+      setIsSubmitting(false);
+      setSubmittingLabel('');
+      setSubmittingMethod(null);
+      return;
+    }
 
     const idOnlyPayload = {
       items: cart
@@ -126,10 +268,13 @@ export function CheckoutModal() {
       const result = await processCheckoutAction(idOnlyPayload);
 
       if (result.success && result.data) {
-        setConfirmedOrderId(result.data.orderId);
-        setConfirmedMethod(methodName);
-        setServerTotal(result.data.totalAmount);
-        clearCart();
+        const data = result.data;
+        if (data.razorpay) {
+          setSubmittingLabel('Waiting for payment...');
+          await payWithRazorpay({ orderId: data.orderId, totalAmount: data.totalAmount, razorpay: data.razorpay });
+        } else {
+          showConfirmation(data.orderId, methodName, data.totalAmount, false);
+        }
       } else {
         setErrorMessage(result.error || 'Could not place your order. Please verify details and try again.');
       }
@@ -137,6 +282,8 @@ export function CheckoutModal() {
       setErrorMessage('Network error while placing order. Please check your connection and retry.');
     } finally {
       setIsSubmitting(false);
+      setSubmittingLabel('');
+      setSubmittingMethod(null);
     }
   };
 
@@ -193,7 +340,8 @@ export function CheckoutModal() {
               marginBottom: '20px',
             }}
           >
-            Your order <strong>#{confirmedOrderId}</strong> is confirmed. Keep your Order ID and
+            Your order <strong>#{confirmedOrderId}</strong>{' '}
+            {isPaidOnline ? 'is paid and confirmed' : confirmedMethod.startsWith('Online') ? 'is placed' : 'is confirmed'}. Keep your Order ID and
             mobile number (<strong>{mobile}</strong>) handy to track shipment status.
           </p>
 
@@ -222,7 +370,13 @@ export function CheckoutModal() {
               </strong>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Total Payable on Delivery:</span>
+              <span style={{ color: 'var(--text-muted)' }}>
+                {isPaidOnline
+                  ? 'Amount Paid:'
+                  : confirmedMethod.startsWith('Online')
+                    ? 'Order Total:'
+                    : 'Total Payable on Delivery:'}
+              </span>
               <strong style={{ color: '#166534', fontSize: '1rem' }}>
                 ₹{serverTotal.toLocaleString('en-IN')}
               </strong>
@@ -311,7 +465,8 @@ export function CheckoutModal() {
             Bestie Cares Secure Checkout
           </h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Love, Care, Compassion, Trust • Cash on Delivery Available
+            Love, Care, Compassion, Trust •{' '}
+            {checkoutConfig.razorpayEnabled ? 'UPI, Cards & Cash on Delivery' : 'Cash on Delivery Available'}
           </p>
         </div>
 
@@ -488,10 +643,33 @@ export function CheckoutModal() {
           Payment Method:
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
+          {checkoutConfig.razorpayEnabled && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={isSubmitting}
+              style={{
+                width: '100%',
+                padding: '14px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+              }}
+              onClick={() => handleConfirmOrder('Paid Online (Razorpay)', 'UPI')}
+            >
+              <CreditCard size={17} strokeWidth={2.2} />
+              <span>
+                {submittingMethod === 'UPI'
+                  ? submittingLabel || 'Please wait...'
+                  : `Pay ₹${finalTotal.toLocaleString('en-IN')} Online — UPI / Card / Netbanking`}
+              </span>
+            </button>
+          )}
           {checkoutConfig.codEnabled && (
             <button
               type="button"
-              className="btn btn-dark"
+              className={checkoutConfig.razorpayEnabled ? 'btn btn-outline' : 'btn btn-dark'}
               disabled={isSubmitting}
               style={{
                 width: '100%',
@@ -505,8 +683,8 @@ export function CheckoutModal() {
             >
               <Banknote size={17} strokeWidth={2.2} />
               <span>
-                {isSubmitting
-                  ? 'Confirming Your Order...'
+                {submittingMethod === 'COD'
+                  ? submittingLabel || 'Confirming Your Order...'
                   : `Confirm Order — ₹${finalTotal.toLocaleString('en-IN')} Cash on Delivery`}
               </span>
             </button>
@@ -522,8 +700,9 @@ export function CheckoutModal() {
               textAlign: 'center',
             }}
           >
-            Pay safely via Cash or courier UPI scanner at your doorstep. Prepaid online UPI/Card
-            gateway is launching soon.
+            {checkoutConfig.razorpayEnabled
+              ? 'Online payments are processed securely by Razorpay. We never see your card or UPI details.'
+              : 'Pay safely via Cash or courier UPI scanner at your doorstep. Prepaid online UPI/Card gateway is launching soon.'}
           </div>
         </div>
 

@@ -444,6 +444,69 @@ export class OrderService {
   }
 
   /**
+   * The shopper left the Razorpay window without paying. Razorpay is asked
+   * first: if a payment did go through, the order is confirmed instead.
+   * Otherwise the waiting order is cancelled, which returns its stock and
+   * coupon use. The shopper's cart is kept, so they can simply try again.
+   *
+   * The caller must present the Razorpay order ID, which only the browser that
+   * started this checkout received.
+   */
+  static async cancelUnpaidOnlineOrder(
+    orderId: string,
+    razorpayOrderId: string
+  ): Promise<"PAID" | "CANCELLED"> {
+    const payment = await prisma.payment.findUnique({ where: { razorpayOrderId } });
+    if (!payment || payment.orderId !== orderId) {
+      throw new CheckoutError("We could not find this payment.");
+    }
+    if (payment.status === PaymentStatus.PAID) return "PAID";
+
+    const settled = await PaymentService.settleFromRazorpay(razorpayOrderId);
+    if (settled.paid) return "PAID";
+
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (order?.status === OrderStatus.PENDING) {
+      await this.cancelOrder(orderId, { expectedStatus: OrderStatus.PENDING });
+    }
+    return "CANCELLED";
+  }
+
+  /**
+   * Online orders whose shopper closed the tab mid-payment still hold stock
+   * and a coupon use. Cancel those that are old enough and that Razorpay
+   * shows no payment for. Small batches, so it can run after any checkout.
+   */
+  static async releaseAbandonedOnlineOrders(olderThanMinutes = 30, limit = 5) {
+    if (!PaymentService.isConfigured()) return;
+    const cutoff = new Date(Date.now() - olderThanMinutes * 60_000);
+    const stale = await prisma.order.findMany({
+      where: {
+        status: OrderStatus.PENDING,
+        paymentMethod: { not: PaymentMethod.COD },
+        paymentStatus: { not: PaymentStatus.PAID },
+        createdAt: { lt: cutoff },
+      },
+      include: { payment: true },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+    });
+
+    for (const order of stale) {
+      try {
+        const rzpOrderId = order.payment?.razorpayOrderId;
+        if (rzpOrderId) {
+          const settled = await PaymentService.settleFromRazorpay(rzpOrderId);
+          if (settled.paid) continue;
+        }
+        await this.cancelOrder(order.id, { expectedStatus: OrderStatus.PENDING });
+      } catch (error) {
+        console.error("[OrderService] Could not release abandoned order", order.id, error);
+      }
+    }
+  }
+
+  /**
    * Look up an order for the shopper. Requires the full mobile number used at
    * checkout, and masks personal details in the response.
    */

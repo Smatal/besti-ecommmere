@@ -252,9 +252,11 @@ export default function TrackOrderPage() {
                   }}
                 >
                   <span>
-                    {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID'
-                      ? 'Total Payable on Delivery:'
-                      : 'Total Paid:'}
+                    {order.paymentStatus === 'PAID'
+                      ? 'Total Paid:'
+                      : order.paymentMethod === 'COD'
+                        ? 'Total Payable on Delivery:'
+                        : 'Amount Due (payment not completed):'}
                   </span>
                   <span style={{ color: '#166534' }}>₹{order.totalAmount.toLocaleString('en-IN')}</span>
                 </div>
