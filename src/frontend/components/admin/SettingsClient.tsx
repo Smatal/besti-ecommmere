@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { adminUpdateSetting } from "@/backend/actions/admin/settings.actions";
 import { adminChangePasswordAction } from "@/backend/actions/admin/auth.actions";
-import { Settings, Save, Check, KeyRound } from "lucide-react";
+import { Settings, Save, Check, KeyRound, Upload } from "lucide-react";
 
 interface SettingItem {
   id: string;
@@ -19,6 +19,8 @@ interface SettingItem {
 const UNUSED_KEYS = new Set(["store_name", "store_tagline", "enable_order_emails"]);
 const BOOLEAN_KEYS = new Set(["cod_enabled", "razorpay_enabled"]);
 const NUMBER_KEYS = new Set(["free_shipping_threshold", "standard_shipping_fee"]);
+/** Settings that hold a picture: shown with a preview and an upload button. */
+const IMAGE_KEYS = new Set(["hero_image_url"]);
 const GROUP_TITLES: Record<string, string> = {
   general: "Store Contact Details",
   shipping: "Delivery Charges",
@@ -41,6 +43,26 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordStatus, setPasswordStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  /** Upload a picture through the catalog's image endpoint, then save its address as the setting. */
+  const handleImageUpload = async (key: string, file: File) => {
+    setUploadingKey(key);
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      const res = await fetch("/api/admin/products/image", { method: "POST", body });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.url) throw new Error(json.error || "Image upload failed");
+      setValues((prev) => ({ ...prev, [key]: json.url }));
+      handleSave(key, json.url);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Image upload failed");
+    } finally {
+      setUploadingKey(null);
+    }
+  };
 
   const handlePasswordChange = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +89,7 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
         }, 2500);
       } else {
         alert(res.error || "Failed to update setting");
-        if (override !== undefined) {
+        if (override !== undefined && BOOLEAN_KEYS.has(key)) {
           // Roll the switch back if the save failed.
           setValues((prev) => ({ ...prev, [key]: override === "true" ? "false" : "true" }));
         }
@@ -177,6 +199,27 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
                       />
                     )}
 
+                    {IMAGE_KEYS.has(s.key) && (
+                      <label
+                        className="admin-btn admin-btn-outline"
+                        style={{ flexShrink: 0, cursor: isPending || uploadingKey ? "not-allowed" : "pointer" }}
+                      >
+                        <Upload size={14} />
+                        <span>{uploadingKey === s.key ? "Uploading..." : "Upload picture"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          disabled={isPending || uploadingKey !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) void handleImageUpload(s.key, file);
+                          }}
+                        />
+                      </label>
+                    )}
+
                     <button
                       type="button"
                       className={`admin-btn ${
@@ -199,6 +242,14 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
                       )}
                     </button>
                   </div>
+                  )}
+
+                  {IMAGE_KEYS.has(s.key) && /^(\/|https?:\/\/)\S+$/.test((values[s.key] || "").trim()) && (
+                    <img
+                      src={values[s.key].trim()}
+                      alt="Current home page picture"
+                      style={{ maxHeight: "140px", maxWidth: "100%", borderRadius: "8px", alignSelf: "flex-start" }}
+                    />
                   )}
                 </div>
               ))}

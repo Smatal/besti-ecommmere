@@ -19,7 +19,7 @@ type Menu = 'shop' | 'concerns' | null;
 
 export function Header({ onFilter }: HeaderProps) {
   const { cartCount, openCart, closePdp, activePdpId, openPdp } = useCart();
-  const { products, bundles, categories, checkoutConfig } = useCatalog();
+  const { products, bundles, categories } = useCatalog();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -223,9 +223,9 @@ export function Header({ onFilter }: HeaderProps) {
 
         {/* Right: utilities */}
         <div className="header-actions">
-          <a href={`mailto:${checkoutConfig.supportEmail}`} className="nav-link header-contact">
+          <Link href="/contact" className="nav-link header-contact" onClick={() => closePdp()}>
             Contact
-          </a>
+          </Link>
           <button
             type="button"
             className={`header-icon-btn${searchOpen ? ' is-active' : ''}`}
@@ -367,9 +367,9 @@ export function Header({ onFilter }: HeaderProps) {
             <Link href="/track-order" className="mobile-nav-link" onClick={closeAll}>
               Track your order
             </Link>
-            <a href={`mailto:${checkoutConfig.supportEmail}`} className="mobile-nav-link">
+            <Link href="/contact" className="mobile-nav-link" onClick={closeAll}>
               Contact us
-            </a>
+            </Link>
           </div>
         </div>
       )}

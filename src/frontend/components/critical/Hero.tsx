@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
@@ -8,7 +8,7 @@ import type { BundleKit, Product } from '@/shared/types/product';
 
 interface Slide {
   key: string;
-  kind: 'product' | 'kit';
+  kind: 'brand' | 'product' | 'kit';
   id: string;
   eyebrow: string;
   title: string;
@@ -78,36 +78,55 @@ const scrollTo = (id: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 };
 
-/** The hero shown when nothing is flagged for the home page: the store's hero picture and headline. */
-function StaticHero({ image }: { image: string }) {
+/**
+ * The store's own hero picture (Admin > Settings > Home Page). A tall picture, such as a portrait,
+ * is marked so it sits on the right half instead of being stretched across the whole banner.
+ */
+function BrandImage({ src }: { src: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [portrait, setPortrait] = useState(false);
+  const measure = () => {
+    const img = ref.current;
+    if (img && img.naturalWidth > 0) setPortrait(img.naturalHeight > img.naturalWidth);
+  };
+  // The picture may already be loaded from the server-rendered HTML before React attaches onLoad.
+  useEffect(measure, [src]);
   return (
-    <section className="hero" aria-label="Bestie Cares skin and hair care">
-      <img src={image} alt="" className="hero-img" loading="eager" fetchPriority="high" />
-      <div className="hero-shade" aria-hidden="true" />
-      <div className="container hero-inner">
-        <div className="hero-copy">
-          <h1 className="hero-title">
-            Your skin &amp; hair&rsquo;s
-            <br />
-            best friend
-          </h1>
-          <p className="hero-sub">
-            Gentle, skin-conscious formulations tailored to different skin types and concerns. Dermatologically
-            tested and made in India.
-          </p>
-          <a href="#shop" className="btn btn-dark btn-lg" onClick={scrollTo('shop')}>
-            Shop now
-          </a>
-        </div>
-      </div>
-    </section>
+    <img
+      ref={ref}
+      src={src}
+      alt=""
+      className={`hero-img${portrait ? ' is-portrait' : ''}`}
+      loading="eager"
+      fetchPriority="high"
+      onLoad={measure}
+    />
   );
 }
 
 export function Hero() {
   const { products, bundles, checkoutConfig } = useCatalog();
   const { openPdp, addToCart, addBundleToCart } = useCart();
-  const slides = useMemo(() => buildSlides(products, bundles), [products, bundles]);
+  // The store's hero picture always leads; products and kits flagged for the home page follow it.
+  const slides = useMemo<Slide[]>(
+    () => [
+      {
+        key: 'brand',
+        kind: 'brand',
+        id: 'brand',
+        eyebrow: '',
+        title: 'Your skin & hair\u2019s best friend',
+        sub: 'Gentle, skin-conscious formulations tailored to different skin types and concerns. Dermatologically tested and made in India.',
+        image: checkoutConfig.heroImageUrl,
+        price: 0,
+        mrp: 0,
+        onSale: false,
+        order: -1,
+      },
+      ...buildSlides(products, bundles),
+    ],
+    [products, bundles, checkoutConfig.heroImageUrl],
+  );
   const count = slides.length;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -121,8 +140,6 @@ export function Hero() {
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), ROTATE_MS);
     return () => clearInterval(timer);
   }, [count, paused]);
-
-  if (count === 0) return <StaticHero image={checkoutConfig.heroImageUrl} />;
 
   const go = (next: number) => setIndex((next + count) % count);
 
@@ -149,26 +166,41 @@ export function Hero() {
             aria-label={`${i + 1} of ${count}: ${s.title}`}
             aria-hidden={!active}
           >
-            <img
-              src={s.image}
-              alt=""
-              className="hero-img"
-              loading={i === 0 ? 'eager' : 'lazy'}
-              fetchPriority={i === 0 ? 'high' : undefined}
-            />
+            {s.kind === 'brand' ? (
+              <BrandImage src={s.image} />
+            ) : (
+              <img src={s.image} alt="" className="hero-img" loading="lazy" />
+            )}
             <div className="hero-shade" aria-hidden="true" />
             <div className="container hero-inner">
               <div className="hero-copy">
-                <span className="hero-eyebrow">{s.eyebrow}</span>
-                <Title className="hero-title">{s.title}</Title>
-                {s.sub && <p className="hero-sub">{s.sub}</p>}
-                <div className={`hero-price${s.onSale ? ' is-sale' : ''}`}>
-                  <span>{inr(s.price)}</span>
-                  {s.mrp > s.price && <s className="hero-mrp">{inr(s.mrp)}</s>}
-                  {s.chip && <span className="hero-offer">{s.chip}</span>}
-                </div>
+                {s.kind === 'brand' ? (
+                  <>
+                    <Title className="hero-title">
+                      Your skin &amp; hair&rsquo;s
+                      <br />
+                      best friend
+                    </Title>
+                    <p className="hero-sub">{s.sub}</p>
+                  </>
+                ) : (
+                  <>
+                    <span className="hero-eyebrow">{s.eyebrow}</span>
+                    <Title className="hero-title">{s.title}</Title>
+                    {s.sub && <p className="hero-sub">{s.sub}</p>}
+                    <div className={`hero-price${s.onSale ? ' is-sale' : ''}`}>
+                      <span>{inr(s.price)}</span>
+                      {s.mrp > s.price && <s className="hero-mrp">{inr(s.mrp)}</s>}
+                      {s.chip && <span className="hero-offer">{s.chip}</span>}
+                    </div>
+                  </>
+                )}
                 <div className="hero-actions">
-                  {s.kind === 'product' ? (
+                  {s.kind === 'brand' ? (
+                    <a href="#shop" className="btn btn-dark btn-lg" tabIndex={tab} onClick={scrollTo('shop')}>
+                      Shop now
+                    </a>
+                  ) : s.kind === 'product' ? (
                     <>
                       <button type="button" className="btn btn-dark btn-lg" tabIndex={tab} onClick={() => addToCart(s.id, 'single')}>
                         Add to cart

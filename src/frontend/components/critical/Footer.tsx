@@ -83,7 +83,9 @@ export function Footer({ onFilter }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <a href={`mailto:${checkoutConfig.supportEmail}`}>Contact us</a>
+                <Link href="/contact" onClick={() => closePdp()}>
+                  Contact us
+                </Link>
               </li>
             </ul>
           </div>

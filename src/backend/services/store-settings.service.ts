@@ -7,10 +7,16 @@ const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   razorpayEnabled: false,
   freeShippingThreshold: 499,
   standardShippingFee: 50,
-  supportEmail: "care@besticares.com",
+  supportEmail: "care@bestiecares.com",
   supportPhone: "+91 98765 43210",
   heroImageUrl: "/hero/hero-lineup-wide.jpg",
 };
+
+/** A hero picture must be a site path or a web address; anything else (stray text) falls back to the default. */
+function heroImageOrDefault(value: string | undefined): string {
+  const url = value?.trim() ?? "";
+  return /^(\/|https?:\/\/)\S+$/.test(url) ? url : DEFAULT_CHECKOUT_CONFIG.heroImageUrl;
+}
 
 export class StoreSettingsService {
   static async getCheckoutConfig(): Promise<CheckoutConfig> {
@@ -44,7 +50,7 @@ export class StoreSettingsService {
         standardShippingFee: Number.isFinite(standardShippingFee) ? standardShippingFee : 50,
         supportEmail: map.get("support_email") || DEFAULT_CHECKOUT_CONFIG.supportEmail,
         supportPhone: map.get("support_phone") || DEFAULT_CHECKOUT_CONFIG.supportPhone,
-        heroImageUrl: map.get("hero_image_url")?.trim() || DEFAULT_CHECKOUT_CONFIG.heroImageUrl,
+        heroImageUrl: heroImageOrDefault(map.get("hero_image_url")),
       };
     } catch {
       return DEFAULT_CHECKOUT_CONFIG;

@@ -9,7 +9,7 @@ const DEFAULT_CHECKOUT_CONFIG: CheckoutConfig = {
   razorpayEnabled: false,
   freeShippingThreshold: 499,
   standardShippingFee: 50,
-  supportEmail: 'care@besticares.com',
+  supportEmail: 'care@bestiecares.com',
   supportPhone: '+91 98765 43210',
   heroImageUrl: '/hero/hero-lineup-wide.jpg',
 };
