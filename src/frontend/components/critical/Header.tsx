@@ -9,6 +9,7 @@ import { useCatalog } from '@/frontend/context/CatalogContext';
 import { BrandWordmark } from '../common/BrandWordmark';
 import { groupByConcern } from '@/frontend/lib/concerns';
 import { ALL_PRODUCTS, filterToSearch, type ShopFilter } from '@/frontend/lib/filters';
+import { sized } from '@/frontend/lib/image';
 
 interface HeaderProps {
   /** Narrows the shop grid; only the home page passes this. */
@@ -311,7 +312,7 @@ export function Header({ onFilter }: HeaderProps) {
                         else router.push(`/products/${product.id}`);
                       }}
                     >
-                      <img src={product.image} alt="" className="header-search-thumb" />
+                      <img src={sized(product.image, 128)} alt="" className="header-search-thumb" loading="lazy" />
                       <span className="header-search-meta">
                         <strong>{product.name}</strong>
                         <span>{product.subtitle}</span>

@@ -6,6 +6,7 @@ import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { Carousel } from '../common/Carousel';
 import { OfferTags } from './OfferTags';
+import { sized } from '@/frontend/lib/image';
 
 /** Routine kits: a few products for one concern at a kit price. */
 export function KitsSection() {
@@ -30,7 +31,7 @@ export function KitsSection() {
                 <div className={`kcard-shelf shelf-${Math.min(items.length, 5)}`}>
                   {items.slice(0, 5).map((p) => (
                     <button type="button" key={p.id} onClick={() => openPdp(p.id)} aria-label={`View ${p.name}`}>
-                      <img src={p.image} alt="" loading="lazy" />
+                      <img src={sized(p.image, 256)} alt="" loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </div>

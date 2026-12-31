@@ -11,6 +11,7 @@ import {
   getRoutine,
   RoutineStep,
 } from '@/shared/data/routine-matrix';
+import { sized } from '@/frontend/lib/image';
 
 type SkinType = (typeof ROUTINE_SKIN_TYPES)[number]['id'];
 
@@ -250,8 +251,10 @@ export function RoutineFinderSection() {
                 return (
                   <div className="finder-result-card" key={p.id}>
                     <img
-                      src={p.image}
+                      src={sized(p.image, 384)}
                       alt={p.name}
+                      loading="lazy"
+                      decoding="async"
                       className="result-card-img"
                       onClick={() => openPdp(p.id)}
                       style={{ cursor: 'pointer' }}

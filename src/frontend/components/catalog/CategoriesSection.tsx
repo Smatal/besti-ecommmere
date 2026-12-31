@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { ALL_PRODUCTS, normaliseCategory, type ShopFilter } from '@/frontend/lib/filters';
+import { sized } from '@/frontend/lib/image';
 
 interface CategoriesSectionProps {
   onFilter: (filter: ShopFilter) => void;
@@ -41,7 +42,7 @@ export function CategoriesSection({ onFilter }: CategoriesSectionProps) {
             aria-label={`View ${preview.name}`}
           >
             <span className="cats-preview-img">
-              <img src={preview.image} alt="" loading="lazy" />
+              <img src={sized(preview.image, 640)} alt="" loading="lazy" decoding="async" />
             </span>
             <span className="cats-preview-cap">
               <span className="cats-preview-eyebrow">{activeCategory.name}</span>

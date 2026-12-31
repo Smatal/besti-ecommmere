@@ -4,6 +4,7 @@ import React from 'react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { groupByConcern } from '@/frontend/lib/concerns';
 import type { ShopFilter } from '@/frontend/lib/filters';
+import { sized } from '@/frontend/lib/image';
 
 interface ConcernsSectionProps {
   onFilter: (filter: ShopFilter) => void;
@@ -33,7 +34,7 @@ export function ConcernsSection({ onFilter }: ConcernsSectionProps) {
                 style={{ '--tint': lead.themeColor || '#9a9a9a' } as React.CSSProperties}
                 onClick={() => onFilter({ kind: 'concern', id: g.id })}
               >
-                <img src={lead.image} alt="" loading="lazy" />
+                <img src={sized(lead.image, 640)} alt="" loading="lazy" decoding="async" />
                 <span className="ctile-label">{g.label}</span>
                 <span className="ctile-count">
                   {g.products.length} product{g.products.length === 1 ? '' : 's'}

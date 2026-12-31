@@ -9,6 +9,7 @@ import { ProductReviews } from './ProductReviews';
 import { Stars } from '../common/Stars';
 import { KitOfferCard, PairsWellWith, suggestPairings } from './PdpUpsells';
 import { findIngredients, friendlyHighlights, splitIngredientText } from '@/shared/data/ingredient-glossary';
+import { sized } from '@/frontend/lib/image';
 
 export function ProductDetailModal() {
   const { products, bundles, checkoutConfig, getProductById } = useCatalog();
@@ -235,7 +236,7 @@ export function ProductDetailModal() {
                   <span className="badge-pill badge-save">SAVE {discountPct}%</span>
                 </div>
               )}
-              <img src={heroImage} alt={product.name} className="pdp-hero-image" />
+              <img src={sized(heroImage, 1200)} alt={product.name} className="pdp-hero-image" />
             </div>
 
             {/* Thumbnails */}
@@ -244,13 +245,13 @@ export function ProductDetailModal() {
                 className={`thumb-box ${heroImage === product.image ? 'active' : ''}`}
                 onClick={() => setSelectedImg(product.image)}
               >
-                <img src={product.image} alt="Packshot" />
+                <img src={sized(product.image, 256)} alt="Packshot" />
               </div>
               <div
                 className={`thumb-box ${heroImage === '/client_assets/video_thumb.jpg' ? 'active' : ''}`}
                 onClick={() => setSelectedImg('/client_assets/video_thumb.jpg')}
               >
-                <img src="/client_assets/video_thumb.jpg" alt="Texture Swatch" />
+                <img src={sized('/client_assets/video_thumb.jpg', 256)} alt="Texture Swatch" />
               </div>
             </div>
           </div>
@@ -501,7 +502,7 @@ export function ProductDetailModal() {
                     }}
                   >
                     <img
-                      src={p.image}
+                      src={sized(p.image, 384)}
                       alt={p.name}
                       loading="lazy"
                       onClick={() => openPdp(p.id)}

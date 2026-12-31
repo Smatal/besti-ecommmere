@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import type { BundleKit, Product } from '@/shared/types/product';
+import { sized } from '@/frontend/lib/image';
 
 interface Slide {
   key: string;
@@ -94,7 +95,7 @@ function BrandImage({ src }: { src: string }) {
   return (
     <img
       ref={ref}
-      src={src}
+      src={sized(src, 1200)}
       alt=""
       className={`hero-img${portrait ? ' is-portrait' : ''}`}
       loading="eager"
@@ -135,6 +136,16 @@ export function Hero() {
     if (index >= count) setIndex(0);
   }, [count, index]);
 
+  // Slide pictures are fetched only once their slide is showing or up next, not all at page load.
+  const [loaded, setLoaded] = useState<Set<number>>(() => new Set([0]));
+  useEffect(() => {
+    setLoaded((prev) => {
+      const next = (index + 1) % Math.max(count, 1);
+      if (prev.has(index) && prev.has(next)) return prev;
+      return new Set(prev).add(index).add(next);
+    });
+  }, [index, count]);
+
   useEffect(() => {
     if (count < 2 || paused) return;
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), ROTATE_MS);
@@ -169,7 +180,7 @@ export function Hero() {
             {s.kind === 'brand' ? (
               <BrandImage src={s.image} />
             ) : (
-              <img src={s.image} alt="" className="hero-img" loading="lazy" />
+              loaded.has(i) && <img src={sized(s.image, 1600)} alt="" className="hero-img" decoding="async" />
             )}
             <div className="hero-shade" aria-hidden="true" />
             <div className="container hero-inner">

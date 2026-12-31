@@ -6,6 +6,7 @@ import { useCatalog } from '@/frontend/context/CatalogContext';
 import { PairsWellWith, suggestPairings } from './PdpUpsells';
 import { X, ShoppingBag, CheckCircle2, Tag, ArrowRight } from 'lucide-react';
 import { BrandHeartIcon } from '../common/BrandHeartIcon';
+import { sized } from '@/frontend/lib/image';
 
 export function CartDrawer() {
   const { checkoutConfig, featuredCoupons, products, bundles } = useCatalog();
@@ -146,7 +147,7 @@ export function CartDrawer() {
             cart.map((item, idx) => (
               <div className="cart-item" key={`${item.id}-${item.packType || 'single'}-${idx}`}>
                 <img
-                  src={item.product.image}
+                  src={sized(item.product.image, 256)}
                   alt={item.product.name}
                   className="cart-item-img"
                 />

@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BadgeCheck, Star } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
 import { getProductReviewsAction } from '@/backend/actions/review.actions';
 import type { PublicReview } from '@/shared/schemas/review.schema';
 import type { Product } from '@/shared/types/product';
+import { sized } from '@/frontend/lib/image';
 
 interface Quote {
   review: PublicReview;
@@ -62,7 +63,7 @@ export function SpotlightSection() {
           {hasQuotes && <QuotePanel quote={quotes[0]} onView={openPdp} />}
 
           <div className="spotlight-video">
-            <video src="/client_assets/serum_video.mp4" poster="/client_assets/video_thumb.jpg" autoPlay muted loop playsInline />
+            <LazyVideo src="/client_assets/serum_video.mp4" poster={sized('/client_assets/video_thumb.jpg', 640)} />
           </div>
 
           {quotes[1] ? (
@@ -88,6 +89,47 @@ export function SpotlightSection() {
   );
 }
 
+/** A muted looping clip that is downloaded and played only once it is scrolled near. */
+function LazyVideo({ src, poster }: { src: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    if (!('IntersectionObserver' in window)) {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: '300px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
+  useEffect(() => {
+    // Some browsers ignore autoplay when the source arrives after the element.
+    if (near) void ref.current?.play().catch(() => {});
+  }, [near]);
+
+  return (
+    <video
+      ref={ref}
+      src={near ? src : undefined}
+      poster={poster}
+      autoPlay={near}
+      preload="none"
+      muted
+      loop
+      playsInline
+    />
+  );
+}
+
 function QuotePanel({ quote, onView }: { quote: Quote; onView: (id: string) => void }) {
   const { review, product } = quote;
   return (
@@ -110,7 +152,7 @@ function QuotePanel({ quote, onView }: { quote: Quote; onView: (id: string) => v
       </div>
       <blockquote className="quote-text">&ldquo;{review.comment}&rdquo;</blockquote>
       <button type="button" className="quote-product" onClick={() => onView(product.id)}>
-        <img src={product.image} alt="" loading="lazy" />
+        <img src={sized(product.image, 384)} alt="" loading="lazy" decoding="async" />
         <span>
           <strong>{product.name}</strong>
           <span>₹{product.singlePrice.toLocaleString('en-IN')}</span>

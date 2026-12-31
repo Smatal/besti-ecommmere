@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useCatalog } from '@/frontend/context/CatalogContext';
 import { useCart } from '@/frontend/context/CartContext';
+import { sized } from '@/frontend/lib/image';
 
 /**
  * Where each product sits on /hero/hero-products.jpg, as a percentage of its width and
@@ -52,7 +53,7 @@ export function BestsellersBanner() {
         </div>
 
         <div className="spots-stage" onClick={() => setOpen(null)} role="presentation">
-          <img src="/hero/hero-products.jpg" alt="The Bestie Cares collection" loading="lazy" />
+          <img src={sized('/hero/hero-products.jpg', 1600)} alt="The Bestie Cares collection" loading="lazy" decoding="async" />
           {spots.map(({ id, x, y, product }) => {
             const p = product!;
             const isOpen = open === id;
@@ -73,7 +74,7 @@ export function BestsellersBanner() {
                 </button>
                 {isOpen && (
                   <div className="spot-card" onClick={(e) => e.stopPropagation()} role="presentation">
-                    <img src={p.image} alt="" />
+                    <img src={sized(p.image, 256)} alt="" loading="lazy" decoding="async" />
                     <div className="spot-card-info">
                       <strong>{p.name}</strong>
                       <span>₹{p.singlePrice.toLocaleString('en-IN')}</span>

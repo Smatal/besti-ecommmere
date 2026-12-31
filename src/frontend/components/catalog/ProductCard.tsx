@@ -6,6 +6,7 @@ import type { Product } from '@/shared/types/product';
 import { useCart } from '@/frontend/context/CartContext';
 import { OfferTags } from './OfferTags';
 import { Stars } from '../common/Stars';
+import { sized } from '@/frontend/lib/image';
 
 interface ProductCardProps {
   product: Product;
@@ -41,7 +42,7 @@ export function ProductCard({ product }: ProductCardProps) {
         role="presentation"
       >
         {badge && <span className="pcard-badge">{badge}</span>}
-        <img src={product.image} alt={product.name} className="pcard-img" loading="lazy" />
+        <img src={sized(product.image, 640)} alt={product.name} className="pcard-img" loading="lazy" decoding="async" />
         <button
           type="button"
           className="pcard-quick"

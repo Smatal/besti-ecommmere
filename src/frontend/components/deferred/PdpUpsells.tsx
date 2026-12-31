@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Check, Gift, Plus, Sparkles } from 'lucide-react';
 import type { BundleKit, Product } from '@/shared/types/product';
 import { useCart } from '@/frontend/context/CartContext';
+import { sized } from '@/frontend/lib/image';
 
 /** Shows "Added" for a moment after a click, per item id. */
 function useAddedFlash() {
@@ -104,7 +105,7 @@ export function PairsWellWith({
         {items.map((p) => (
           <li key={p.id} className="pdp-pairs-item">
             <button type="button" className="pdp-pairs-thumb" onClick={() => view(p.id)} aria-label={`View ${p.name}`}>
-              <img src={p.image} alt="" loading="lazy" />
+              <img src={sized(p.image, 256)} alt="" loading="lazy" decoding="async" />
             </button>
             <button type="button" className="pdp-pairs-info" onClick={() => view(p.id)}>
               <span className="pdp-pairs-name">{p.name}</span>
