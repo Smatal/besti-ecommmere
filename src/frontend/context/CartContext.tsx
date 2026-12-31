@@ -2,7 +2,6 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useCatalog } from './CatalogContext';
-import { MINI_CLEANSER_THRESHOLD as MINI_AT, TOTE_BAG_THRESHOLD as TOTE_AT } from '@/shared/data/milestones';
 
 export interface CartItemModel {
   id: string;
@@ -373,30 +372,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const shippingFee = subtotal === 0 ? 0 : subtotal >= freeThreshold ? 0 : standardFee;
   const finalTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
-  // Milestone Progress
+  // Progress towards free delivery
   let shippingProgressPct = 0;
-  let shippingMsg = 'Add items to unlock <strong>FREE Delivery & Gifts</strong>';
+  let shippingMsg = 'Add items to unlock <strong>FREE Delivery</strong>';
   let freebieTierText = `Free Delivery at ₹${freeThreshold}`;
 
   if (subtotal > 0 && subtotal < freeThreshold) {
     const diff = freeThreshold - subtotal;
-    shippingProgressPct = Math.round((subtotal / freeThreshold) * 33);
+    shippingProgressPct = Math.round((subtotal / Math.max(1, freeThreshold)) * 100);
     shippingMsg = `Add <strong>₹${diff}</strong> more for <strong>FREE Delivery</strong>`;
-    freebieTierText = `Step 1: Free Delivery at ₹${freeThreshold}`;
-  } else if (subtotal >= freeThreshold && subtotal < MINI_AT) {
-    const diff = MINI_AT - subtotal;
-    shippingProgressPct = 33 + Math.round(((subtotal - freeThreshold) / Math.max(1, MINI_AT - freeThreshold)) * 33);
-    shippingMsg = `<strong>FREE Delivery Unlocked!</strong> Add <strong>₹${diff}</strong> for a <strong>Free Deluxe Mini Cleanser</strong>`;
-    freebieTierText = `Next: Free Mini Cleanser at ₹${MINI_AT}`;
-  } else if (subtotal >= MINI_AT && subtotal < TOTE_AT) {
-    const diff = TOTE_AT - subtotal;
-    shippingProgressPct = 66 + Math.round(((subtotal - MINI_AT) / (TOTE_AT - MINI_AT)) * 34);
-    shippingMsg = `<strong>Free Mini Cleanser Added!</strong> Add <strong>₹${diff}</strong> for a <strong>Free Bestie Tote Bag</strong>`;
-    freebieTierText = `Next: Free Tote Bag at ₹${TOTE_AT.toLocaleString('en-IN')}`;
-  } else if (subtotal >= TOTE_AT) {
+  } else if (subtotal >= freeThreshold && subtotal > 0) {
     shippingProgressPct = 100;
-    shippingMsg = '<strong>VIP Reward Unlocked!</strong> Free Delivery + Deluxe Mini + Bestie Tote Bag Included!';
-    freebieTierText = 'All Milestone Freebies Unlocked!';
+    shippingMsg = '<strong>FREE Delivery Unlocked!</strong>';
+    freebieTierText = 'This order ships free';
   }
 
   return (

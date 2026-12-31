@@ -1,13 +1,10 @@
 /**
- * Cart milestone gifts. Shared by the cart UI (progress bar) and the server
- * (which records earned gifts on the order so fulfillment knows to pack them).
+ * Free gifts earned by cart value. The store gives none at present, so the
+ * cart shows no gift messages and no gift is recorded on new orders. To bring
+ * gifts back, return their names here for the given subtotal and add the
+ * matching message to the cart.
  */
-export const MINI_CLEANSER_THRESHOLD = 999;
-export const TOTE_BAG_THRESHOLD = 1499;
-
 export function getEarnedGifts(subtotal: number): string[] {
-  const gifts: string[] = [];
-  if (subtotal >= MINI_CLEANSER_THRESHOLD) gifts.push("Free Deluxe Mini Cleanser");
-  if (subtotal >= TOTE_BAG_THRESHOLD) gifts.push("Free Bestie Tote Bag");
-  return gifts;
+  void subtotal;
+  return [];
 }
