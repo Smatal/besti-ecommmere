@@ -152,7 +152,7 @@ export function CartDrawer() {
                 />
                 <div className="cart-item-details">
                   <h4>{item.product.name}</h4>
-                  <span className="cart-item-pack">{item.packLabel}</span>
+                  <span className="cart-item-pack">{item.packLabel.replace(' (Duo Deal)', '')}</span>
                   <div className="cart-qty-control">
                     <button className="qty-btn" onClick={() => updateItemQty(idx, -1)}>
                       −
@@ -220,7 +220,7 @@ export function CartDrawer() {
               <form onSubmit={handleApplyCoupon} className="coupon-input-row" id="couponInputRow">
                 <input
                   type="text"
-                  placeholder="Enter coupon code (e.g. BESTIE10)"
+                  placeholder="Enter coupon code"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   disabled={isApplyingCoupon}

@@ -21,7 +21,8 @@ export class CheckoutError extends Error {
 }
 
 const SINGLE_PACK_LABEL = "Single Unit";
-const DUO_PACK_LABEL = "Pack of 2 (Duo Deal)";
+/** Saved on order lines. Orders placed before 31 Dec 2026 carry "Pack of 2 (Duo Deal)". */
+const DUO_PACK_LABEL = "Pack of 2";
 const MAX_ORDER_ID_ATTEMPTS = 5;
 
 function normalizePhoneDigits(phone: string): string {
@@ -386,7 +387,7 @@ export class OrderService {
       const bundle = bundles.find((b) => b.id === item.productId);
       if (bundle) {
         bundle.items.forEach((productId) => add(productId, item.quantity));
-      } else if (item.packType === DUO_PACK_LABEL) {
+      } else if (item.packType.startsWith(DUO_PACK_LABEL)) {
         add(item.productId, item.quantity * 2);
       } else {
         add(item.productId, item.quantity);

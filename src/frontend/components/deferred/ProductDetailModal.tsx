@@ -335,7 +335,7 @@ export function ProductDetailModal() {
                 <div className="bundle-card-badge">RECOMMENDED DUO VALUE</div>
                 <div className="bundle-card-header">
                   <div>
-                    <strong style={{ color: 'var(--ink-soft)' }}>Pack of 2 (Duo Deal)</strong>
+                    <strong style={{ color: 'var(--ink-soft)' }}>Pack of 2</strong>
                     <span style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 700, display: 'block' }}>
                       {duoSavingsPct > 0 ? `SAVE ${duoSavingsPct}% • ` : ''}₹{Math.round(product.duoPrice / 2)}/each
                     </span>

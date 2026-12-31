@@ -186,7 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const chosenPack = packType || selectedPack[productId] || 'single';
     const isDuo = chosenPack === 'duo';
     const price = isDuo ? product.duoPrice : product.singlePrice;
-    const packLabel = isDuo ? 'Pack of 2 (Duo Deal)' : 'Single Unit';
+    const packLabel = isDuo ? 'Pack of 2' : 'Single Unit';
 
     setCart((prev) => {
       const existingIdx = prev.findIndex(
