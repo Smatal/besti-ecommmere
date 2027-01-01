@@ -541,6 +541,8 @@ export class OrderService {
         status: order.status,
         paymentMethod: order.paymentMethod,
         paymentStatus: order.paymentStatus,
+        courierName: order.courierName,
+        trackingNumber: order.trackingNumber,
         items: order.items.map((i) => ({
           id: i.id,
           productId: i.productId,

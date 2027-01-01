@@ -187,6 +187,22 @@ export default function TrackOrderPage() {
                 </span>
               </div>
 
+              {(order.courierName || order.trackingNumber) && (
+                <div style={{ marginBottom: '12px', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                  {order.courierName && (
+                    <>
+                      <strong>Courier:</strong> {order.courierName}
+                    </>
+                  )}
+                  {order.courierName && order.trackingNumber && ' • '}
+                  {order.trackingNumber && (
+                    <>
+                      <strong>Tracking number:</strong> {order.trackingNumber}
+                    </>
+                  )}
+                </div>
+              )}
+
               <div style={{ marginBottom: '16px', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                 <strong>Recipient:</strong> {order.customerName} •{' '}
                 <span>{order.shippingAddress.addressLine1}, {order.shippingAddress.city} — {order.shippingAddress.postalCode}</span>

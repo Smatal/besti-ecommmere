@@ -65,6 +65,8 @@ interface OrderSummary {
   couponCode: string | null;
   paidOnline: boolean;
   addressLines: string[];
+  courierName: string | null;
+  trackingNumber: string | null;
 }
 
 export type SendResult = { ok: true } | { ok: false; error: string };
@@ -86,6 +88,8 @@ const SAMPLE_ORDER: Omit<OrderSummary, "email" | "phone"> = {
   couponCode: null,
   paidOnline: false,
   addressLines: ["This is a test message from your store settings."],
+  courierName: null,
+  trackingNumber: null,
 };
 
 function rupees(amount: number): string {
@@ -191,13 +195,21 @@ function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) 
   const payment = order.paidOnline ? "Paid online" : "Cash on Delivery";
   const trackUrl = trackOrderUrl(order.orderId);
   const { totals, itemRows, totalRows } = orderLines(order);
+  // Courier details belong to the "shipped" email; they are filled in by the store.
+  const shipmentLines =
+    event === "shipped"
+      ? [
+          order.courierName ? `Courier: ${order.courierName}` : "",
+          order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "",
+        ].filter(Boolean)
+      : [];
 
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;line-height:1.5;">
   <h2 style="margin:0 0 4px;">${escapeHtml(heading)}</h2>
   <p style="margin:0 0 16px;color:#555;">${escapeHtml(intro)}</p>
   <p style="margin:0 0 16px;padding:12px 16px;background:#f6f6f6;border-radius:8px;">
     Order ID: <strong>${escapeHtml(order.orderId)}</strong><br>
-    Payment: ${payment}
+    Payment: ${payment}${shipmentLines.map((line) => `<br>${escapeHtml(line)}`).join("")}
   </p>
   <table style="width:100%;border-collapse:collapse;">${itemRows}</table>
   <table style="width:100%;border-collapse:collapse;margin-top:8px;">
@@ -218,6 +230,7 @@ function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) 
     "",
     `Order ID: ${order.orderId}`,
     `Payment: ${payment}`,
+    ...shipmentLines,
     "",
     ...order.items.map((i) => `${i.name} (${i.packType}) x ${i.quantity}: ${rupees(i.totalPrice)}`),
     "",
@@ -407,8 +420,18 @@ async function postSms(
   }
 }
 
+/** What a template shows when the store left a shipment detail empty; a template variable cannot be blank. */
+const NO_COURIER = "our delivery partner";
+const NO_TRACKING_NUMBER = "not available";
+
 function smsVariables(order: OrderSummary): Record<string, string> {
-  return { name: order.customerName, order_id: order.orderId, amount: String(order.totalAmount) };
+  return {
+    name: order.customerName,
+    order_id: order.orderId,
+    amount: String(order.totalAmount),
+    courier: order.courierName || NO_COURIER,
+    tracking_number: order.trackingNumber || NO_TRACKING_NUMBER,
+  };
 }
 
 function sendSms(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
@@ -471,9 +494,13 @@ async function postWhatsApp(
 }
 
 function sendWhatsApp(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
-  // The confirmation template also carries the amount; shipped and delivered do not.
+  // Every template starts with the name and order ID. The confirmation adds
+  // the amount; the shipped one adds the courier and tracking number.
   const variables = [order.customerName, order.orderId];
   if (event === "confirmed") variables.push(rupees(order.totalAmount));
+  if (event === "shipped") {
+    variables.push(order.courierName || NO_COURIER, order.trackingNumber || NO_TRACKING_NUMBER);
+  }
   return postWhatsApp(settings, settings.get(EVENT_CONTENT[event].whatsappTemplateKey), order.phone, variables);
 }
 
@@ -571,6 +598,8 @@ export class NotificationService {
           order.address.addressLine2 || "",
           [order.address.city, order.address.state, order.address.postalCode].filter(Boolean).join(", "),
         ].filter(Boolean),
+        courierName: order.courierName,
+        trackingNumber: order.trackingNumber,
       };
 
       const jobs: [string, Promise<SendResult>][] = [];

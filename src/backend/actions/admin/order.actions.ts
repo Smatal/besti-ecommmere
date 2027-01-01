@@ -46,7 +46,58 @@ export async function adminGetOrderDetails(orderId: string) {
   }
 }
 
-export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderStatus) {
+export interface ShipmentInput {
+  courierName?: string;
+  trackingNumber?: string;
+}
+
+/** Trimmed shipment details; an empty field is stored as "not given". */
+function cleanShipment(input: ShipmentInput | undefined) {
+  const clean = (value: string | undefined, max: number) => (value || "").trim().replace(/\s+/g, " ").slice(0, max) || null;
+  return {
+    courierName: clean(input?.courierName, 60),
+    trackingNumber: clean(input?.trackingNumber, 60),
+  };
+}
+
+/** Correct the courier or tracking number of an order. Sends no message to the customer. */
+export async function adminUpdateShipment(orderId: string, input: ShipmentInput) {
+  const admin = await requireAdminSession();
+  try {
+    const shipment = cleanShipment(input);
+    const moved = await prisma.order.updateMany({
+      where: { id: orderId, status: { not: OrderStatus.CANCELLED } },
+      data: shipment,
+    });
+    if (moved.count === 0) {
+      return { success: false, error: "Order not found, or it has been cancelled." };
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        adminUserId: admin.id,
+        action: "ORDER_SHIPMENT_UPDATED",
+        entityType: "Order",
+        entityId: orderId,
+        summary: `Order ${orderId} shipment set to courier "${shipment.courierName ?? "-"}", tracking "${shipment.trackingNumber ?? "-"}"`,
+      },
+    });
+
+    revalidatePath("/admin/orders");
+    revalidatePath(`/track-order`);
+    return { success: true, ...shipment };
+  } catch (error) {
+    console.error("[adminUpdateShipment] Error:", error);
+    return { success: false, error: "Failed to save the shipment details" };
+  }
+}
+
+export async function adminUpdateOrderStatus(
+  orderId: string,
+  newStatus: OrderStatus,
+  /** Courier and tracking number, taken when the order is marked SHIPPED. */
+  shipment?: ShipmentInput
+) {
   const admin = await requireAdminSession();
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) return { success: false, error: "Order not found" };
@@ -76,7 +127,11 @@ export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderSt
     } else {
       const moved = await prisma.order.updateMany({
         where: { id: orderId, status: order.status },
-        data: { status: newStatus },
+        // Saved in the same step, so the "shipped" message already has them.
+        data: {
+          status: newStatus,
+          ...(newStatus === OrderStatus.SHIPPED && shipment ? cleanShipment(shipment) : {}),
+        },
       });
       if (moved.count === 0) {
         return { success: false, error: "Order status changed meanwhile. Reload and try again." };

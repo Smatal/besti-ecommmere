@@ -90,7 +90,8 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     channel: "sms",
     kind: "text",
     label: "MSG91 template ID: order shipped",
-    description: "Sent when you mark an order as SHIPPED. Same variables. Leave empty to send no shipped SMS.",
+    description:
+      "Sent when you mark an order as SHIPPED. Same variables, plus ##courier## and ##tracking_number##. Leave empty to send no shipped SMS.",
     defaultValue: "",
   },
   {
@@ -160,7 +161,7 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     kind: "text",
     label: "WhatsApp template name: order shipped",
     description:
-      "Sent when you mark an order as SHIPPED. Its body must have exactly two variables: {{1}} customer name, {{2}} order ID. Leave empty to send no shipped message.",
+      "Sent when you mark an order as SHIPPED. Its body must have exactly four variables: {{1}} customer name, {{2}} order ID, {{3}} courier name, {{4}} tracking number. Leave empty to send no shipped message.",
     defaultValue: "",
   },
   {

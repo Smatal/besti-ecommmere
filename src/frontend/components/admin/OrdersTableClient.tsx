@@ -2,6 +2,7 @@
 
 import { useState, useMemo, Fragment } from "react";
 import { OrderStatusUpdater } from "./OrderStatusUpdater";
+import { OrderShipmentEditor } from "./OrderShipmentEditor";
 import { OrderStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
 import { Search, ChevronDown, ChevronUp, Package, MapPin, CreditCard } from "lucide-react";
 
@@ -14,6 +15,8 @@ export interface OrderWithDetails {
   totalAmount: number;
   couponCode: string | null;
   notes?: string | null;
+  courierName?: string | null;
+  trackingNumber?: string | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -240,6 +243,8 @@ export function OrdersTableClient({ orders }: { orders: OrderWithDetails[] }) {
                           <OrderStatusUpdater
                             orderId={order.id}
                             currentStatus={order.status}
+                            courierName={order.courierName}
+                            trackingNumber={order.trackingNumber}
                           />
                         </td>
                         <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
@@ -362,6 +367,14 @@ export function OrdersTableClient({ orders }: { orders: OrderWithDetails[] }) {
                                   >
                                     {order.notes}
                                   </div>
+                                )}
+                                {order.status !== "CANCELLED" && (
+                                  <OrderShipmentEditor
+                                    key={`${order.courierName ?? ""}|${order.trackingNumber ?? ""}`}
+                                    orderId={order.id}
+                                    courierName={order.courierName}
+                                    trackingNumber={order.trackingNumber}
+                                  />
                                 )}
                               </div>
 

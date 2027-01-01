@@ -62,6 +62,8 @@ export interface OrderDetail {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  courierName?: string | null;
+  trackingNumber?: string | null;
   items: OrderItemDetail[];
   createdAt: string;
 }
