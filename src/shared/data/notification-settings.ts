@@ -1,6 +1,7 @@
 /**
  * Store settings that control the messages sent to a customer when an order
- * is confirmed, shipped and delivered: an email (Resend), an SMS (MSG91) and a
+ * is confirmed, shipped and delivered, and the new-order alert sent to the
+ * store owner: an email (Resend), an SMS (MSG91) and a
  * WhatsApp message (Meta WhatsApp Cloud API). The store owner fills these in under Admin → Settings.
  *
  * A setting listed here needs no seeding: it shows in admin with its default
@@ -48,6 +49,15 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
       "The sender customers see, e.g. Bestie Cares <orders@yourdomain.com>. The domain must be verified in Resend.",
     defaultValue: "",
   },
+  {
+    key: "admin_alert_email",
+    channel: "email",
+    kind: "text",
+    label: "New order alert: your email address",
+    description:
+      "Get an email for every new order. Separate several addresses with commas. Leave empty for no alert.",
+    defaultValue: "",
+  },
 
   // SMS
   {
@@ -89,6 +99,23 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     kind: "text",
     label: "MSG91 template ID: order delivered",
     description: "Sent when you mark an order as DELIVERED. Same variables. Leave empty to send no delivered SMS.",
+    defaultValue: "",
+  },
+  {
+    key: "admin_alert_sms_number",
+    channel: "sms",
+    kind: "text",
+    label: "New order alert: your mobile number",
+    description: "Get an SMS for every new order. Needs the alert template ID below. Leave empty for no alert.",
+    defaultValue: "",
+  },
+  {
+    key: "msg91_admin_template_id",
+    channel: "sms",
+    kind: "text",
+    label: "MSG91 template ID: new order alert",
+    description:
+      "Template for the alert sent to you. It may use ##order_id##, ##name## (the customer's name) and ##amount##.",
     defaultValue: "",
   },
 
@@ -143,6 +170,24 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     label: "WhatsApp template name: order delivered",
     description:
       "Sent when you mark an order as DELIVERED. Its body must have exactly two variables: {{1}} customer name, {{2}} order ID. Leave empty to send no delivered message.",
+    defaultValue: "",
+  },
+  {
+    key: "admin_alert_whatsapp_number",
+    channel: "whatsapp",
+    kind: "text",
+    label: "New order alert: your WhatsApp number",
+    description:
+      "Get a WhatsApp message for every new order. Must be a different number from the one the store sends from. Needs the alert template below. Leave empty for no alert.",
+    defaultValue: "",
+  },
+  {
+    key: "whatsapp_admin_template_name",
+    channel: "whatsapp",
+    kind: "text",
+    label: "WhatsApp template name: new order alert",
+    description:
+      "Template for the alert sent to you. Its body must have exactly three variables: {{1}} order ID, {{2}} customer name, {{3}} amount.",
     defaultValue: "",
   },
   {

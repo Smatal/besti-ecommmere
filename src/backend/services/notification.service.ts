@@ -154,18 +154,8 @@ function failure(error: unknown): SendResult {
 // Email (Resend)
 // ----------------------------------------------------------------------------
 
-function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) {
-  const brand = LEGAL.brandName;
-  const content = EVENT_CONTENT[event];
-  const heading = content.heading(order.customerName);
-  const intro = content.intro(brand);
-  // Once delivered, a Cash on Delivery order is no longer "to pay".
-  const totalLabel =
-    event === "delivered" ? "Total" : order.paidOnline ? "Total paid" : "Total to pay on delivery";
-  const supportEmail = settings.get("support_email") || "";
-  const payment = order.paidOnline ? "Paid online" : "Cash on Delivery";
-  const trackUrl = trackOrderUrl(order.orderId);
-
+/** The item and totals rows shared by every order email. */
+function orderLines(order: OrderSummary) {
   const totals: [string, string][] = [["Subtotal", rupees(order.subtotal)]];
   if (order.discountAmount > 0) {
     totals.push([`Discount${order.couponCode ? ` (${order.couponCode})` : ""}`, `- ${rupees(order.discountAmount)}`]);
@@ -186,6 +176,21 @@ function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) 
         `<tr><td style="padding:4px 0;color:#555;">${escapeHtml(label)}</td><td style="padding:4px 0;text-align:right;">${escapeHtml(value)}</td></tr>`
     )
     .join("");
+  return { totals, itemRows, totalRows };
+}
+
+function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) {
+  const brand = LEGAL.brandName;
+  const content = EVENT_CONTENT[event];
+  const heading = content.heading(order.customerName);
+  const intro = content.intro(brand);
+  // Once delivered, a Cash on Delivery order is no longer "to pay".
+  const totalLabel =
+    event === "delivered" ? "Total" : order.paidOnline ? "Total paid" : "Total to pay on delivery";
+  const supportEmail = settings.get("support_email") || "";
+  const payment = order.paidOnline ? "Paid online" : "Cash on Delivery";
+  const trackUrl = trackOrderUrl(order.orderId);
+  const { totals, itemRows, totalRows } = orderLines(order);
 
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;line-height:1.5;">
   <h2 style="margin:0 0 4px;">${escapeHtml(heading)}</h2>
@@ -229,41 +234,101 @@ function buildEmail(order: OrderSummary, settings: Settings, event: OrderEvent) 
   return { subject: content.subject(brand, order.orderId), html, text };
 }
 
-async function sendEmail(
-  order: OrderSummary,
+/** The email that tells the store owner a new order has come in. */
+function buildStoreAlertEmail(order: OrderSummary) {
+  const payment = order.paidOnline ? "Paid online" : "Cash on Delivery";
+  const totalLabel = order.paidOnline ? "Total paid" : "Total to collect on delivery";
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/admin/orders`;
+  const { totals, itemRows, totalRows } = orderLines(order);
+
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;line-height:1.5;">
+  <h2 style="margin:0 0 16px;">New order received</h2>
+  <p style="margin:0 0 16px;padding:12px 16px;background:#f6f6f6;border-radius:8px;">
+    Order ID: <strong>${escapeHtml(order.orderId)}</strong><br>
+    Payment: ${payment}<br>
+    Customer: ${escapeHtml(order.customerName)}<br>
+    Mobile: ${escapeHtml(order.phone)}${order.email ? `<br>Email: ${escapeHtml(order.email)}` : ""}
+  </p>
+  <table style="width:100%;border-collapse:collapse;">${itemRows}</table>
+  <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+    ${totalRows}
+    <tr><td style="padding:8px 0;font-weight:bold;border-top:1px solid #ddd;">${totalLabel}</td><td style="padding:8px 0;text-align:right;font-weight:bold;border-top:1px solid #ddd;">${rupees(order.totalAmount)}</td></tr>
+  </table>
+  <p style="margin:16px 0 4px;font-weight:bold;">Deliver to</p>
+  <p style="margin:0 0 16px;color:#555;">${order.addressLines.map(escapeHtml).join("<br>")}</p>
+  <p style="margin:0;"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;padding:10px 18px;background:#222;color:#fff;text-decoration:none;border-radius:6px;">Open orders in admin</a></p>
+</div>`;
+
+  const text = [
+    "New order received",
+    "",
+    `Order ID: ${order.orderId}`,
+    `Payment: ${payment}`,
+    `Customer: ${order.customerName}`,
+    `Mobile: ${order.phone}`,
+    order.email ? `Email: ${order.email}` : "",
+    "",
+    ...order.items.map((i) => `${i.name} (${i.packType}) x ${i.quantity}: ${rupees(i.totalPrice)}`),
+    "",
+    ...totals.map(([label, value]) => `${label}: ${value}`),
+    `${totalLabel}: ${rupees(order.totalAmount)}`,
+    "",
+    "Deliver to:",
+    ...order.addressLines,
+    "",
+    `Open orders in admin: ${adminUrl}`,
+  ]
+    .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+    .join("\n");
+
+  return {
+    subject: `New order ${order.orderId}: ${rupees(order.totalAmount)} (${payment})`,
+    html,
+    text,
+  };
+}
+
+/** Comma-separated addresses from a setting, keeping only well-formed ones. */
+function parseEmailList(value: string | undefined): string[] {
+  return (value || "")
+    .split(/[,;\s]+/)
+    .map((a) => a.trim())
+    .filter((a) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a));
+}
+
+async function postEmail(
   settings: Settings,
-  event: OrderEvent,
-  isTest: boolean
+  message: {
+    to: string[];
+    subject: string;
+    html: string;
+    text: string;
+    replyTo?: string;
+    /** Resend drops a repeat of the same key, so the same email is never sent twice. */
+    idempotencyKey?: string;
+  }
 ): Promise<SendResult> {
   const apiKey = settings.get("resend_api_key");
   const from = settings.get("email_from_address");
   if (!apiKey) return { ok: false, error: "Resend API key is not set." };
   if (!from) return { ok: false, error: "From address is not set." };
-  if (!order.email) return { ok: false, error: "No email address." };
+  if (message.to.length === 0) return { ok: false, error: "No email address." };
 
-  const { subject, html, text } = buildEmail(order, settings, event);
-  const supportEmail = settings.get("support_email");
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        // Resend drops a repeat of the same key, so one order is never emailed twice for the same event.
-        ...(isTest
-          ? {}
-          : {
-              "Idempotency-Key":
-                event === "confirmed" ? `order-confirmation/${order.orderId}` : `order-${event}/${order.orderId}`,
-            }),
+        ...(message.idempotencyKey ? { "Idempotency-Key": message.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,
-        to: [order.email],
-        subject: isTest ? `[Test] ${subject}` : subject,
-        html,
-        text,
-        ...(supportEmail ? { reply_to: supportEmail } : {}),
+        to: message.to,
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
@@ -275,16 +340,51 @@ async function sendEmail(
   }
 }
 
+function sendEmail(
+  order: OrderSummary,
+  settings: Settings,
+  event: OrderEvent,
+  isTest: boolean
+): Promise<SendResult> {
+  const { subject, html, text } = buildEmail(order, settings, event);
+  return postEmail(settings, {
+    to: order.email ? [order.email] : [],
+    subject: isTest ? `[Test] ${subject}` : subject,
+    html,
+    text,
+    replyTo: settings.get("support_email") || undefined,
+    idempotencyKey: isTest
+      ? undefined
+      : event === "confirmed"
+        ? `order-confirmation/${order.orderId}`
+        : `order-${event}/${order.orderId}`,
+  });
+}
+
+function sendStoreAlertEmail(order: OrderSummary, settings: Settings, to: string[]): Promise<SendResult> {
+  return postEmail(settings, {
+    ...buildStoreAlertEmail(order),
+    to,
+    // Replying to the alert writes to the customer.
+    replyTo: order.email || undefined,
+    idempotencyKey: `order-alert/${order.orderId}`,
+  });
+}
+
 // ----------------------------------------------------------------------------
 // SMS (MSG91 template "flow" API)
 // ----------------------------------------------------------------------------
 
-async function sendSms(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
+async function postSms(
+  settings: Settings,
+  templateId: string | undefined,
+  phone: string,
+  variables: Record<string, string>
+): Promise<SendResult> {
   const authKey = settings.get("msg91_auth_key");
-  const templateId = settings.get(EVENT_CONTENT[event].smsTemplateKey);
   if (!authKey) return { ok: false, error: "MSG91 auth key is not set." };
   if (!templateId) return { ok: false, error: "MSG91 template ID is not set." };
-  const mobile = toInternationalDigits(order.phone);
+  const mobile = toInternationalDigits(phone);
   if (!mobile) return { ok: false, error: "The mobile number is not valid." };
 
   try {
@@ -294,14 +394,7 @@ async function sendSms(order: OrderSummary, settings: Settings, event: OrderEven
       body: JSON.stringify({
         template_id: templateId,
         short_url: "0",
-        recipients: [
-          {
-            mobiles: mobile,
-            name: order.customerName,
-            order_id: order.orderId,
-            amount: String(order.totalAmount),
-          },
-        ],
+        recipients: [{ mobiles: mobile, ...variables }],
       }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
@@ -314,19 +407,36 @@ async function sendSms(order: OrderSummary, settings: Settings, event: OrderEven
   }
 }
 
+function smsVariables(order: OrderSummary): Record<string, string> {
+  return { name: order.customerName, order_id: order.orderId, amount: String(order.totalAmount) };
+}
+
+function sendSms(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
+  return postSms(settings, settings.get(EVENT_CONTENT[event].smsTemplateKey), order.phone, smsVariables(order));
+}
+
+function sendStoreAlertSms(order: OrderSummary, settings: Settings, to: string): Promise<SendResult> {
+  return postSms(settings, settings.get("msg91_admin_template_id"), to, smsVariables(order));
+}
+
 // ----------------------------------------------------------------------------
 // WhatsApp (Meta WhatsApp Cloud API, approved template)
 // ----------------------------------------------------------------------------
 
-async function sendWhatsApp(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
+async function postWhatsApp(
+  settings: Settings,
+  templateName: string | undefined,
+  phone: string,
+  /** The template's body variables, in order. Their count must match the approved template. */
+  bodyVariables: string[]
+): Promise<SendResult> {
   const token = settings.get("whatsapp_access_token");
   const phoneNumberId = settings.get("whatsapp_phone_number_id");
-  const templateName = settings.get(EVENT_CONTENT[event].whatsappTemplateKey);
   const language = settings.get("whatsapp_template_language") || "en";
   if (!token) return { ok: false, error: "WhatsApp access token is not set." };
   if (!phoneNumberId) return { ok: false, error: "WhatsApp phone number ID is not set." };
   if (!templateName) return { ok: false, error: "WhatsApp template name is not set." };
-  const to = toInternationalDigits(order.phone);
+  const to = toInternationalDigits(phone);
   if (!to) return { ok: false, error: "The mobile number is not valid." };
 
   try {
@@ -343,15 +453,7 @@ async function sendWhatsApp(order: OrderSummary, settings: Settings, event: Orde
             name: templateName,
             language: { code: language },
             components: [
-              {
-                type: "body",
-                // The confirmation template also carries the amount; shipped and delivered do not.
-                parameters: [
-                  { type: "text", text: order.customerName },
-                  { type: "text", text: order.orderId },
-                  ...(event === "confirmed" ? [{ type: "text", text: rupees(order.totalAmount) }] : []),
-                ],
-              },
+              { type: "body", parameters: bodyVariables.map((text) => ({ type: "text", text })) },
             ],
           },
         }),
@@ -366,6 +468,21 @@ async function sendWhatsApp(order: OrderSummary, settings: Settings, event: Orde
   } catch (error) {
     return failure(error);
   }
+}
+
+function sendWhatsApp(order: OrderSummary, settings: Settings, event: OrderEvent): Promise<SendResult> {
+  // The confirmation template also carries the amount; shipped and delivered do not.
+  const variables = [order.customerName, order.orderId];
+  if (event === "confirmed") variables.push(rupees(order.totalAmount));
+  return postWhatsApp(settings, settings.get(EVENT_CONTENT[event].whatsappTemplateKey), order.phone, variables);
+}
+
+function sendStoreAlertWhatsApp(order: OrderSummary, settings: Settings, to: string): Promise<SendResult> {
+  return postWhatsApp(settings, settings.get("whatsapp_admin_template_name"), to, [
+    order.orderId,
+    order.customerName,
+    rupees(order.totalAmount),
+  ]);
 }
 
 // ----------------------------------------------------------------------------
@@ -385,9 +502,9 @@ const EVENT_LABELS: Record<OrderEvent, string> = {
 export class NotificationService {
   /**
    * Tell the customer their order is confirmed, shipped or delivered, on
-   * every channel that is switched on in Admin → Settings. Never throws: a
-   * failed message must not affect the order. The outcome is written to the
-   * audit log.
+   * every channel that is switched on in Admin → Settings. A confirmed order
+   * also alerts the store owner. Never throws: a failed message must not
+   * affect the order. The outcome is written to the audit log.
    */
   static async sendOrderUpdate(orderId: string, event: OrderEvent): Promise<void> {
     try {
@@ -395,13 +512,27 @@ export class NotificationService {
       const settings = await loadSettings();
       // A channel that is switched on but has no keys yet is treated as off.
       const has = (...keys: string[]) => keys.every((k) => Boolean(settings.get(k)));
-      const emailOn =
+      const emailReady =
         settings.get("enable_order_emails") === "true" && has("resend_api_key", "email_from_address");
-      const smsOn = settings.get("sms_enabled") === "true" && has("msg91_auth_key", content.smsTemplateKey);
-      const whatsappOn =
-        settings.get("whatsapp_enabled") === "true" &&
-        has("whatsapp_access_token", "whatsapp_phone_number_id", content.whatsappTemplateKey);
-      if (!emailOn && !smsOn && !whatsappOn) return;
+      const smsReady = settings.get("sms_enabled") === "true" && has("msg91_auth_key");
+      const whatsappReady =
+        settings.get("whatsapp_enabled") === "true" && has("whatsapp_access_token", "whatsapp_phone_number_id");
+
+      const emailOn = emailReady;
+      const smsOn = smsReady && has(content.smsTemplateKey);
+      const whatsappOn = whatsappReady && has(content.whatsappTemplateKey);
+
+      // The store owner hears about a new order at the moment it is confirmed.
+      const isNewOrder = event === "confirmed";
+      const alertEmails = isNewOrder && emailReady ? parseEmailList(settings.get("admin_alert_email")) : [];
+      const alertSmsTo =
+        isNewOrder && smsReady && has("msg91_admin_template_id") ? settings.get("admin_alert_sms_number") || "" : "";
+      const alertWhatsAppTo =
+        isNewOrder && whatsappReady && has("whatsapp_admin_template_name")
+          ? settings.get("admin_alert_whatsapp_number") || ""
+          : "";
+      const anyAlert = alertEmails.length > 0 || Boolean(alertSmsTo) || Boolean(alertWhatsAppTo);
+      if (!emailOn && !smsOn && !whatsappOn && !anyAlert) return;
 
       const order = await prisma.order.findUnique({
         where: { id: orderId },
@@ -442,18 +573,23 @@ export class NotificationService {
         ].filter(Boolean),
       };
 
-      const jobs: [NotificationChannel, Promise<SendResult>][] = [];
-      if (emailOn && summary.email) jobs.push(["email", sendEmail(summary, settings, event, false)]);
-      if (smsOn) jobs.push(["sms", sendSms(summary, settings, event)]);
-      if (whatsappOn) jobs.push(["whatsapp", sendWhatsApp(summary, settings, event)]);
+      const jobs: [string, Promise<SendResult>][] = [];
+      if (emailOn && summary.email) jobs.push([CHANNEL_LABELS.email, sendEmail(summary, settings, event, false)]);
+      if (smsOn) jobs.push([CHANNEL_LABELS.sms, sendSms(summary, settings, event)]);
+      if (whatsappOn) jobs.push([CHANNEL_LABELS.whatsapp, sendWhatsApp(summary, settings, event)]);
+      if (alertEmails.length > 0) {
+        jobs.push(["Store alert email", sendStoreAlertEmail(summary, settings, alertEmails)]);
+      }
+      if (alertSmsTo) jobs.push(["Store alert SMS", sendStoreAlertSms(summary, settings, alertSmsTo)]);
+      if (alertWhatsAppTo) {
+        jobs.push(["Store alert WhatsApp", sendStoreAlertWhatsApp(summary, settings, alertWhatsAppTo)]);
+      }
       if (jobs.length === 0) return;
 
       const results = await Promise.all(jobs.map(([, job]) => job));
-      const outcome = jobs.map(([channel], i) => {
+      const outcome = jobs.map(([label], i) => {
         const result = results[i];
-        return result.ok
-          ? `${CHANNEL_LABELS[channel]} sent`
-          : `${CHANNEL_LABELS[channel]} failed (${result.error})`;
+        return result.ok ? `${label} sent` : `${label} failed (${result.error})`;
       });
       const anyFailed = results.some((r) => !r.ok);
       if (anyFailed) console.error("[Notification] Order", orderId, outcome.join("; "));
