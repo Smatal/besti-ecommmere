@@ -5,6 +5,7 @@ import { z, ZodError } from "zod";
 import { PaymentService } from "@/backend/services/payment.service";
 import { checkoutRequestSchema, CheckoutRequestInput } from "@/shared/schemas/checkout.schema";
 import { OrderService, CheckoutError } from "@/backend/services/order.service";
+import { NotificationService } from "@/backend/services/notification.service";
 import { apiSuccess, apiError } from "@/shared/types/api.types";
 
 export async function processCheckoutAction(rawInput: CheckoutRequestInput) {
@@ -14,6 +15,9 @@ export async function processCheckoutAction(rawInput: CheckoutRequestInput) {
     if (result.razorpay) {
       // Free up stock held by online checkouts that were left unpaid.
       after(() => OrderService.releaseAbandonedOnlineOrders());
+    } else {
+      // Cash on Delivery is confirmed at once. Online orders are confirmed when the payment arrives.
+      NotificationService.queueOrderConfirmation(result.orderId);
     }
     return apiSuccess(result);
   } catch (error) {

@@ -1,5 +1,6 @@
 import { prisma } from "@/backend/db/client";
 import { OrderStatus, PaymentMethod, PaymentStatus } from "@prisma/client";
+import { NotificationService } from "@/backend/services/notification.service";
 
 export type PaymentUpdateResult =
   | { outcome: "updated" }
@@ -48,9 +49,11 @@ export class PaymentRepository {
       return { outcome: "amount_mismatch", expectedPaise, receivedPaise: params.amountPaise };
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id: payment.id },
+    const claimed = await prisma.$transaction(async (tx) => {
+      // Only the first caller moves the payment to PAID, so the browser
+      // handler and the webhook arriving together cannot both process it.
+      const moved = await tx.payment.updateMany({
+        where: { id: payment.id, status: { not: PaymentStatus.PAID } },
         data: {
           status: PaymentStatus.PAID,
           razorpayPaymentId: params.razorpayPaymentId,
@@ -58,6 +61,7 @@ export class PaymentRepository {
           ...(params.method ? { method: params.method } : {}),
         },
       });
+      if (moved.count === 0) return null;
       const order = await tx.order.update({
         where: { id: payment.orderId },
         data: {
@@ -81,8 +85,11 @@ export class PaymentRepository {
         where: { id: payment.orderId, status: OrderStatus.PENDING },
         data: { status: OrderStatus.CONFIRMED },
       });
+      return { cancelled: order.status === OrderStatus.CANCELLED };
     });
+    if (!claimed) return { outcome: "already_processed" };
 
+    if (!claimed.cancelled) NotificationService.queueOrderConfirmation(payment.orderId);
     return { outcome: "updated" };
   }
 

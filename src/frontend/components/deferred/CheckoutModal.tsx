@@ -564,7 +564,7 @@ export function CheckoutModal() {
           />
           <input
             type="email"
-            placeholder="Email Address (optional)"
+            placeholder="Email Address (optional, for your order confirmation)"
             style={{
               padding: '10px 14px',
               border: '1.5px solid var(--border-medium)',

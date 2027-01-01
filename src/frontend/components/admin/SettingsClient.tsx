@@ -1,9 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { adminUpdateSetting } from "@/backend/actions/admin/settings.actions";
+import { adminSendTestNotification, adminUpdateSetting } from "@/backend/actions/admin/settings.actions";
+import {
+  NOTIFICATION_CHANNEL_TITLES,
+  NOTIFICATION_SETTINGS,
+  NotificationChannel,
+} from "@/shared/data/notification-settings";
 import { adminChangePasswordAction } from "@/backend/actions/admin/auth.actions";
-import { Settings, Save, Check, KeyRound, Upload } from "lucide-react";
+import { Settings, Save, Check, KeyRound, Upload, Send } from "lucide-react";
 
 interface SettingItem {
   id: string;
@@ -13,11 +18,24 @@ interface SettingItem {
   description: string | null;
   group: string;
   isMultiline: boolean;
+  /** API keys only: the tail of the saved key ("" when none). The key itself never reaches the browser. */
+  secretHint?: string;
 }
 
 /** Settings the storefront does not read yet; hidden so they don't look like they do something. */
-const UNUSED_KEYS = new Set(["store_name", "store_tagline", "enable_order_emails"]);
-const BOOLEAN_KEYS = new Set(["cod_enabled", "razorpay_enabled"]);
+const UNUSED_KEYS = new Set(["store_name", "store_tagline"]);
+const BOOLEAN_KEYS = new Set([
+  "cod_enabled",
+  "razorpay_enabled",
+  ...NOTIFICATION_SETTINGS.filter((d) => d.kind === "boolean").map((d) => d.key),
+]);
+/** API keys: typed into a password box and never shown again once saved. */
+const SECRET_KEYS = new Set(NOTIFICATION_SETTINGS.filter((d) => d.kind === "secret").map((d) => d.key));
+const TEST_CHANNELS: Record<string, { channel: NotificationChannel; placeholder: string; inputType: string }> = {
+  email: { channel: "email", placeholder: "Your email address", inputType: "email" },
+  sms: { channel: "sms", placeholder: "Your 10-digit mobile number", inputType: "tel" },
+  whatsapp: { channel: "whatsapp", placeholder: "Your 10-digit WhatsApp number", inputType: "tel" },
+};
 const NUMBER_KEYS = new Set(["free_shipping_threshold", "standard_shipping_fee"]);
 /** Settings that hold a picture: shown with a preview and an upload button. */
 const IMAGE_KEYS = new Set(["hero_image_url"]);
@@ -26,6 +44,7 @@ const GROUP_TITLES: Record<string, string> = {
   shipping: "Delivery Charges",
   payments: "Payment Methods",
   storefront: "Home Page",
+  ...NOTIFICATION_CHANNEL_TITLES,
 };
 
 export function SettingsClient({ settings: allSettings }: { settings: SettingItem[] }) {
@@ -45,6 +64,38 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
   const [passwordStatus, setPasswordStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [secretHints, setSecretHints] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    settings.forEach((s) => {
+      if (s.secretHint) map[s.key] = s.secretHint;
+    });
+    return map;
+  });
+  const [testTo, setTestTo] = useState<Record<string, string>>({});
+  const [testStatus, setTestStatus] = useState<Record<string, { ok: boolean; msg: string }>>({});
+  const [testingChannel, setTestingChannel] = useState<string | null>(null);
+
+  const handleSendTest = async (channel: NotificationChannel) => {
+    setTestingChannel(channel);
+    setTestStatus((prev) => {
+      const next = { ...prev };
+      delete next[channel];
+      return next;
+    });
+    try {
+      const res = await adminSendTestNotification(channel, testTo[channel] || "");
+      setTestStatus((prev) => ({
+        ...prev,
+        [channel]: res.success
+          ? { ok: true, msg: "Test message sent. Check that it arrived." }
+          : { ok: false, msg: res.error || "The test message could not be sent." },
+      }));
+    } catch {
+      setTestStatus((prev) => ({ ...prev, [channel]: { ok: false, msg: "The test message could not be sent." } }));
+    } finally {
+      setTestingChannel(null);
+    }
+  };
 
   /** Upload a picture through the catalog's image endpoint, then save its address as the setting. */
   const handleImageUpload = async (key: string, file: File) => {
@@ -83,6 +134,11 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
     startTransition(async () => {
       const res = await adminUpdateSetting(key, override ?? (values[key] || ""));
       if (res.success) {
+        if (SECRET_KEYS.has(key)) {
+          // Keep the key out of the page once it is saved.
+          setSecretHints((prev) => ({ ...prev, [key]: ("secretHint" in res && res.secretHint) || "saved" }));
+          setValues((prev) => ({ ...prev, [key]: "" }));
+        }
         setSavedKeys((prev) => ({ ...prev, [key]: true }));
         setTimeout(() => {
           setSavedKeys((prev) => ({ ...prev, [key]: false }));
@@ -188,8 +244,18 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
                       />
                     ) : (
                       <input
-                        type={NUMBER_KEYS.has(s.key) ? "number" : "text"}
+                        type={SECRET_KEYS.has(s.key) ? "password" : NUMBER_KEYS.has(s.key) ? "number" : "text"}
                         min={NUMBER_KEYS.has(s.key) ? 0 : undefined}
+                        autoComplete={SECRET_KEYS.has(s.key) ? "new-password" : undefined}
+                        placeholder={
+                          SECRET_KEYS.has(s.key)
+                            ? secretHints[s.key]
+                              ? secretHints[s.key] === "saved"
+                                ? "A key is saved. Paste a new one to replace it."
+                                : `A key ending in ${secretHints[s.key]} is saved. Paste a new one to replace it.`
+                              : "Paste the key here"
+                            : undefined
+                        }
                         className="admin-input"
                         value={values[s.key] || ""}
                         onChange={(e) =>
@@ -226,7 +292,7 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
                         savedKeys[s.key] ? "admin-btn-primary" : "admin-btn-outline"
                       }`}
                       onClick={() => handleSave(s.key)}
-                      disabled={isPending}
+                      disabled={isPending || (SECRET_KEYS.has(s.key) && !(values[s.key] || "").trim())}
                       style={{ flexShrink: 0 }}
                     >
                       {savedKeys[s.key] ? (
@@ -253,6 +319,47 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
                   )}
                 </div>
               ))}
+
+              {TEST_CHANNELS[groupName] && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                    Save the fields above, then send yourself a sample order confirmation to check they work.
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                    <input
+                      type={TEST_CHANNELS[groupName].inputType}
+                      className="admin-input"
+                      placeholder={TEST_CHANNELS[groupName].placeholder}
+                      aria-label={`Send a test to: ${TEST_CHANNELS[groupName].placeholder}`}
+                      value={testTo[groupName] || ""}
+                      onChange={(e) => setTestTo((prev) => ({ ...prev, [groupName]: e.target.value }))}
+                      disabled={testingChannel !== null}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-outline"
+                      style={{ flexShrink: 0 }}
+                      disabled={testingChannel !== null || !(testTo[groupName] || "").trim()}
+                      onClick={() => void handleSendTest(TEST_CHANNELS[groupName].channel)}
+                    >
+                      <Send size={14} />
+                      <span>{testingChannel === groupName ? "Sending..." : "Send test"}</span>
+                    </button>
+                  </div>
+                  {testStatus[groupName] && (
+                    <div
+                      role="status"
+                      style={{
+                        fontSize: "0.82rem",
+                        fontWeight: 600,
+                        color: testStatus[groupName].ok ? "#15803d" : "#dc2626",
+                      }}
+                    >
+                      {testStatus[groupName].msg}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}
