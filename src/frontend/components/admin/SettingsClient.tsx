@@ -323,7 +323,7 @@ export function SettingsClient({ settings: allSettings }: { settings: SettingIte
               {TEST_CHANNELS[groupName] && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                    Save the fields above, then send yourself a sample order confirmation to check they work.
+                    Save the fields above, then send yourself a sample &ldquo;order confirmed&rdquo; message to check they work.
                   </div>
                   <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                     <input

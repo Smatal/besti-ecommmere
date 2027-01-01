@@ -1,7 +1,7 @@
 /**
- * Store settings that control the order confirmation sent to a customer after
- * a purchase: an email (Resend), an SMS (MSG91) and a WhatsApp message (Meta
- * WhatsApp Cloud API). The store owner fills these in under Admin → Settings.
+ * Store settings that control the messages sent to a customer when an order
+ * is confirmed, shipped and delivered: an email (Resend), an SMS (MSG91) and a
+ * WhatsApp message (Meta WhatsApp Cloud API). The store owner fills these in under Admin → Settings.
  *
  * A setting listed here needs no seeding: it shows in admin with its default
  * and its row is created the first time it is saved.
@@ -26,8 +26,9 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     key: "enable_order_emails",
     channel: "email",
     kind: "boolean",
-    label: "Send order confirmation emails",
-    description: "Emails the order ID, items and total to customers who entered an email at checkout.",
+    label: "Send order emails",
+    description:
+      "Emails customers who entered an email at checkout when their order is confirmed, shipped and delivered.",
     defaultValue: "false",
   },
   {
@@ -53,8 +54,8 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     key: "sms_enabled",
     channel: "sms",
     kind: "boolean",
-    label: "Send order confirmation SMS",
-    description: "Texts the order ID and amount to the mobile number given at checkout.",
+    label: "Send order SMS",
+    description: "Texts the mobile number given at checkout. Each message is sent only if its template ID below is filled in.",
     defaultValue: "false",
   },
   {
@@ -69,9 +70,25 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     key: "msg91_template_id",
     channel: "sms",
     kind: "text",
-    label: "MSG91 template ID",
+    label: "MSG91 template ID: order confirmed",
     description:
       "ID of your DLT-approved SMS template in MSG91. The template may use the variables ##name##, ##order_id## and ##amount##.",
+    defaultValue: "",
+  },
+  {
+    key: "msg91_shipped_template_id",
+    channel: "sms",
+    kind: "text",
+    label: "MSG91 template ID: order shipped",
+    description: "Sent when you mark an order as SHIPPED. Same variables. Leave empty to send no shipped SMS.",
+    defaultValue: "",
+  },
+  {
+    key: "msg91_delivered_template_id",
+    channel: "sms",
+    kind: "text",
+    label: "MSG91 template ID: order delivered",
+    description: "Sent when you mark an order as DELIVERED. Same variables. Leave empty to send no delivered SMS.",
     defaultValue: "",
   },
 
@@ -80,8 +97,9 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     key: "whatsapp_enabled",
     channel: "whatsapp",
     kind: "boolean",
-    label: "Send order confirmation on WhatsApp",
-    description: "Sends your approved WhatsApp template to the mobile number given at checkout.",
+    label: "Send order messages on WhatsApp",
+    description:
+      "Sends your approved WhatsApp templates to the mobile number given at checkout. Each message is sent only if its template name below is filled in.",
     defaultValue: "false",
   },
   {
@@ -104,9 +122,27 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     key: "whatsapp_template_name",
     channel: "whatsapp",
     kind: "text",
-    label: "WhatsApp template name",
+    label: "WhatsApp template name: order confirmed",
     description:
       "Name of your approved template. Its body must have exactly three variables: {{1}} customer name, {{2}} order ID, {{3}} amount.",
+    defaultValue: "",
+  },
+  {
+    key: "whatsapp_shipped_template_name",
+    channel: "whatsapp",
+    kind: "text",
+    label: "WhatsApp template name: order shipped",
+    description:
+      "Sent when you mark an order as SHIPPED. Its body must have exactly two variables: {{1}} customer name, {{2}} order ID. Leave empty to send no shipped message.",
+    defaultValue: "",
+  },
+  {
+    key: "whatsapp_delivered_template_name",
+    channel: "whatsapp",
+    kind: "text",
+    label: "WhatsApp template name: order delivered",
+    description:
+      "Sent when you mark an order as DELIVERED. Its body must have exactly two variables: {{1}} customer name, {{2}} order ID. Leave empty to send no delivered message.",
     defaultValue: "",
   },
   {
@@ -114,7 +150,7 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     channel: "whatsapp",
     kind: "text",
     label: "WhatsApp template language code",
-    description: "The language the template was approved in, e.g. en, en_US or hi.",
+    description: "The language the templates were approved in, e.g. en, en_US or hi.",
     defaultValue: "en",
   },
 ];
@@ -122,7 +158,7 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
 export const NOTIFICATION_SETTING_BY_KEY = new Map(NOTIFICATION_SETTINGS.map((d) => [d.key, d]));
 
 export const NOTIFICATION_CHANNEL_TITLES: Record<NotificationChannel, string> = {
-  email: "Order Confirmation Email (Resend)",
-  sms: "Order Confirmation SMS (MSG91)",
-  whatsapp: "Order Confirmation WhatsApp (Meta Cloud API)",
+  email: "Order Emails (Resend)",
+  sms: "Order SMS (MSG91)",
+  whatsapp: "Order WhatsApp Messages (Meta Cloud API)",
 };

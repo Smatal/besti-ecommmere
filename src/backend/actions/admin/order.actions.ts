@@ -5,6 +5,7 @@ import { OrderStatus } from "@prisma/client";
 import { requireAdminSession } from "@/backend/lib/admin-auth";
 import { revalidatePath } from "next/cache";
 import { OrderService } from "@/backend/services/order.service";
+import { NotificationService } from "@/backend/services/notification.service";
 
 export async function adminGetOrders() {
   await requireAdminSession();
@@ -81,6 +82,9 @@ export async function adminUpdateOrderStatus(orderId: string, newStatus: OrderSt
         return { success: false, error: "Order status changed meanwhile. Reload and try again." };
       }
       updated = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+      // Tell the customer. The guarded update above means this runs once per change.
+      if (newStatus === OrderStatus.SHIPPED) NotificationService.queueOrderUpdate(orderId, "shipped");
+      if (newStatus === OrderStatus.DELIVERED) NotificationService.queueOrderUpdate(orderId, "delivered");
     }
 
     await prisma.auditLog.create({
