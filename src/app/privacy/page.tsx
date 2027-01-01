@@ -57,6 +57,10 @@ export default async function PrivacyPolicyPage() {
       body: (
         <ul>
           <li>To process, pack, ship and deliver your order and to collect payment.</li>
+          <li>
+            To send you an order confirmation by email (if you gave an email address), SMS and WhatsApp, with your
+            Order ID and order details.
+          </li>
           <li>To let you track your order with your Order ID and mobile number.</li>
           <li>To handle cancellations, returns, refunds and customer-care requests.</li>
           <li>To show your product reviews on the website, after moderation.</li>
@@ -82,6 +86,11 @@ export default async function PrivacyPolicyPage() {
             <li>
               <strong>Razorpay</strong>: your name, phone, email and order amount, to process online payments and
               refunds.
+            </li>
+            <li>
+              <strong>Messaging providers</strong>: Resend (email), MSG91 (SMS) and Meta (WhatsApp) receive your
+              name, your email address or mobile number, and your order details, only to deliver order messages to
+              you.
             </li>
             <li>
               <strong>Technology providers</strong> that host the website, its database and its product content,

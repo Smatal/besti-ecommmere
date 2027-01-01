@@ -24,7 +24,7 @@ export const LEGAL = {
   grievanceOfficerEmail: "",
 
   /** Date the policies last changed. Update it whenever you edit them. */
-  lastUpdated: "24 December 2026",
+  lastUpdated: "1 January 2027",
 
   /** Days after delivery within which a return or replacement can be requested. */
   returnWindowDays: 7,
